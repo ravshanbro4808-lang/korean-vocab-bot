@@ -22,7 +22,7 @@ create table if not exists plans(id integer primary key autoincrement,months int
 create table if not exists methods(id integer primary key autoincrement,name text,number text,holder text,on_ int default 1);
 create table if not exists scores(user_id int,name text,week int,pts int default 0,primary key(user_id,week));
 create table if not exists pays(id integer primary key autoincrement,user_id int,plan_id int,method_id int,file text,status text default 'pending',ts int);`);
-for(const m0 of ["alter table dicts add column lvl text default ''","alter table words add column form text default ''","alter table words add column audio_uz text default ''","alter table words add column lvl text default ''",'alter table words add column audio text','alter table access add column until int default 0','alter table plans add column dict_id int default 0',"alter table tasks add column pos text default ''",'alter table tasks add column section int default 0','alter table plans add column monthly int default 0','alter table pays add column months int default 0','alter table dicts add column deleted int default 0','alter table dicts add column del_ts int default 0','create index if not exists words_dict_ko on words(dict_id,ko)'])try{db.exec(m0)}catch{}
+for(const m0 of ["alter table dicts add column lvl text default ''","alter table words add column form text default ''","alter table words add column ex text default ''","alter table words add column exuz text default ''","alter table words add column audio_uz text default ''","alter table words add column lvl text default ''",'alter table words add column audio text','alter table access add column until int default 0','alter table plans add column dict_id int default 0',"alter table tasks add column pos text default ''",'alter table tasks add column section int default 0','alter table plans add column monthly int default 0','alter table pays add column months int default 0','alter table dicts add column deleted int default 0','alter table dicts add column del_ts int default 0','create index if not exists words_dict_ko on words(dict_id,ko)'])try{db.exec(m0)}catch{}
 db.exec(`create table if not exists lvnames(dict_id int,level int,name text,primary key(dict_id,level));
 create table if not exists poss(key text primary key,name text,ko text default '',ord int default 0);`);
 if(!db.prepare('select 1 from poss').get()){const ip=db.prepare('insert into poss(key,name,ko,ord) values(?,?,?,?)');[['ot','Ot','명사'],['fel',"Fe'l (harakat)",'동사'],['sifat','Sifat (holat)','형용사'],['ravish','Ravish','부사'],['olmosh','Olmosh','대명사'],['son','Son','수사'],['yordamchi',"Ko'makchi / yordamchi",'조사']].forEach((p,i)=>ip.run(p[0],p[1],p[2],i))}
@@ -966,9 +966,30 @@ app.post('/api/admin/claude-test',adm('admins'),async(r,s)=>{if(!AI_KEY)return s
   try{const t=await callClaude([{role:'user',content:"Bir so'z bilan javob ber: tayyormisan?"}],"Qisqa javob ber.",50);s.json({ok:true,reply:t,model:FOXM})}catch(e){s.json({ok:false,error:String(e.message||e)})}});
 
 function resection(id){const d=one('select * from dicts where id=?',id);if(!d)return;const rows=q('select id,level,pos from words where dict_id=? order by id',id),c={};const up=db.prepare('update words set section=? where id=?');db.transaction(()=>{for(const w of rows){const k=w.level+'|'+w.pos;c[k]=c[k]||0;up.run(Math.floor(c[k]/d.sec)+1,w.id);c[k]++}})()}
+
+// Bitta-bitta so'z qo'shish: koreyscha va/yoki o'zbekcha yoziladi, qolganini va misol gapni AI tuzadi
+app.post('/api/admin/word-add',adm('import'),async(r,s)=>{try{
+  const b=r.body,d=one('select * from dicts where id=?',+b.dict_id);if(!d||d.deleted)return s.status(400).json({e:'bad',msg:"Lug'at tanlanmagan"});
+  let ko=String(b.ko||'').trim().slice(0,80),uz=String(b.uz||'').trim().slice(0,120);
+  if(!ko&&!uz)return s.json({e:'empty',msg:"Koreyscha yoki o'zbekcha so'zni yozing"});
+  let pos=b.pos?normPos(b.pos):'',ex='',exuz='';
+  if(ko){const f=one('select id from words where dict_id=? and ko=?',d.id,ko);if(f)return s.json({e:'dup',msg:'Bu so\'z lug\'atda bor: '+ko})}
+  if(AI_KEY){
+    const need=[];if(!ko)need.push("koreyscha so'zni (ko)");if(!uz)need.push("o'zbekcha tarjimasini (uz, 1-3 ta qisqa ekvivalent, vergul bilan)");
+    const p="Koreys-o'zbek lug'atiga bitta so'z qo'shilyapti.\nBerilgan: ko=\""+ko+"\", uz=\""+uz+"\".\n"+(need.length?"Yetishmayotgan "+need.join(' va ')+" aniq yoz. ":"ko va uz ni o'zgartirma (faqat imlo xatosi bo'lsa tuzat). ")+"Ot bo'lsa yuklamasiz, fe'l va sifat bo'lsa lug'at shaklida (-다) yoz. Keyin shu so'z ishtirok etgan 1 ta tabiiy, sodda (TOPIK 1-2 darajasi) koreyscha misol gap tuz (ex) va uning to'g'ri o'zbekcha (lotin yozuvi) tarjimasini ber (exuz). So'z turini aniqla (pos). Ruscha yoki inglizcha so'z ishlatma. FAQAT JSON qaytar: {\"ko\":\"...\",\"uz\":\"...\",\"pos\":\""+posKeys()+"\",\"ex\":\"...\",\"exuz\":\"...\"}";
+    let o=null;for(let a=0;a<2&&!o;a++){try{const t=await callClaude([{role:'user',content:p}],"Sen tajribali koreys-o'zbek lug'at tuzuvchisan.",900);const m=String(t||'').match(/\{[\s\S]*\}/);if(m)o=JSON.parse(m[0])}catch(e){if(a)return s.json({e:'ai',msg:friendlyErr(e&&e.message||e)})}}
+    if(o){if(!ko&&o.ko)ko=String(o.ko).trim();if(!uz&&o.uz)uz=String(o.uz).trim();if(!pos)pos=normPos(o.pos);ex=String(o.ex||'').trim().slice(0,200);exuz=String(o.exuz||'').trim().slice(0,240)}
+  }
+  if(!ko||!uz)return s.json({e:'ai',msg:AI_KEY?"AI tarjima/so'zni topa olmadi. Ikkalasini o'zingiz yozing.":"AI kaliti yo'q — koreyscha va o'zbekchani ikkalasini yozing"});
+  if(one('select id from words where dict_id=? and ko=?',d.id,ko))return s.json({e:'dup',msg:'Bu so\'z lug\'atda bor: '+ko});
+  if(!pos)pos='boshqa';
+  const lv=Math.min(Math.max(1,+b.level||1),d.levels||1),wl=['b','o','y'].includes(b.wlvl)?b.wlvl:(['b','o','y'].includes(d.lvl)?d.lvl:'');
+  const n=one('select count(*) n from words where dict_id=? and level=? and pos=?',d.id,lv,pos).n,sec=Math.floor(n/d.sec)+1;
+  const rr=run('insert into words(dict_id,level,pos,section,ko,uz,lvl,form,ex,exuz) values(?,?,?,?,?,?,?,?,?,?)',d.id,lv,pos,sec,ko,uz,wl,'',ex,exuz);
+  s.json({ok:1,word:one('select * from words where id=?',rr.lastInsertRowid)})}catch(e){s.json({e:'srv',msg:String(e&&e.message||e).slice(0,160)})}});
 app.post('/api/admin/word/:id',adm('dicts'),(r,s)=>{const b=r.body,w=one('select * from words where id=?',r.params.id);if(!w)return s.status(400).json({e:'bad'});
   if(b.del){if(w.audio)try{fs.unlinkSync(DATA+'/audio/'+w.audio)}catch{}if(w.audio_uz)try{fs.unlinkSync(DATA+'/audio/'+w.audio_uz)}catch{}run('delete from learned where word_id=?',w.id);run('delete from words where id=?',w.id);return s.json({ok:1})}
-  run('update words set ko=?,uz=?,pos=?,level=? where id=?',b.ko||w.ko,b.uz||w.uz,b.pos||w.pos,+b.level||w.level,w.id);if(b.uz&&b.uz!==w.uz){if(w.audio_uz)try{fs.unlinkSync(DATA+'/audio/'+w.audio_uz)}catch{}run("update words set audio_uz='' where id=?",w.id)}if(b.pos||b.level)resection(w.dict_id);s.json({ok:1})});
+  run('update words set ko=?,uz=?,pos=?,level=? where id=?',b.ko||w.ko,b.uz||w.uz,b.pos||w.pos,+b.level||w.level,w.id);if(typeof b.ex==='string')run('update words set ex=?,exuz=? where id=?',b.ex.slice(0,200),String(b.exuz||'').slice(0,240),w.id);if(b.uz&&b.uz!==w.uz){if(w.audio_uz)try{fs.unlinkSync(DATA+'/audio/'+w.audio_uz)}catch{}run("update words set audio_uz='' where id=?",w.id)}if(b.pos||b.level)resection(w.dict_id);s.json({ok:1})});
 app.post('/api/admin/word/:id/audio',adm('import'),up.single('audio'),(r,s)=>{const w=one('select * from words where id=?',r.params.id);if(!w||!r.file)return s.status(400).json({e:'bad'});
   const mt=r.file.mimetype||'',ext=mt.includes('ogg')?'ogg':/mp4|m4a|aac/.test(mt)?'mp4':/mpeg|mp3/.test(mt)?'mp3':mt.includes('wav')?'wav':'webm';
   const name='w'+w.id+'_'+Date.now()+'.'+ext;fs.renameSync(r.file.path,DATA+'/audio/'+name);
