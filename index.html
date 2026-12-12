@@ -1381,7 +1381,33 @@ body{background:radial-gradient(90% 55% at 100% 0,#e0508a2e,transparent),radial-
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
 .fxr{position:fixed;width:14px;height:14px;margin:-7px;border-radius:50%;border:2px solid #f5a623;pointer-events:none;z-index:9999;animation:fxr .5s ease-out forwards}
 @keyframes fxr{to{transform:scale(5);opacity:0}}
-@media(prefers-reduced-motion:reduce){#fxbg i,.fxr{animation:none}.fxr{display:none}}
+
+/* Tungi ko'k uslub */
+:root,:root:root{--bg:#0a1028;--fg:#eef1ff;--c:#131b3d;--bd:#2a376b;--mu:#97a3cf;color-scheme:dark}
+body{background:radial-gradient(90% 45% at 100% 0,#5a6ee04d,transparent),radial-gradient(80% 50% at 0 100%,#d14b5a33,transparent),var(--bg);background-attachment:fixed}
+#fxbg i{color:#6d83ff;text-shadow:1px 1px 0 #4a5fd8,2px 2px 0 #3c4fc0,3px 3px 0 #2c3a8c,4px 4px 0 #d14b5a}
+.hero{background:linear-gradient(120deg,#1b2770,#3b4fd0,#7a4a9e,#d14b5a,#3b4fd0)!important;background-size:300% 100%!important;animation:fxflow 9s ease-in-out infinite alternate;border:1px solid #ffffff2e}
+@keyframes fxflow{to{background-position:100% 0}}
+.hero .kr{animation:fxbob 4s ease-in-out infinite}
+@keyframes fxbob{50%{translate:0 9px;rotate:-6deg}}
+.card{background:linear-gradient(160deg,#1a244f,#111936)}
+.book,.tile{background:linear-gradient(150deg,#2c3a8c,#d14b5a)!important;border:1px solid #ffffff2b}
+.book:nth-child(3n+2),.tile:nth-child(3n+2){background:linear-gradient(150deg,#22307a,#4a62e8)!important}
+.book:nth-child(3n),.tile:nth-child(3n){background:linear-gradient(150deg,#3a2f80,#8a52b0)!important}
+.tile em{animation:fxbob 3.5s ease-in-out infinite}
+.b,.nxt,.big2,.lrn.on{background:linear-gradient(180deg,#5670f0,#3448bd);color:#fff}
+.b.g{background:#1a244f}
+.pill,.lrn:not(.on),.gold{background:linear-gradient(180deg,#f4717a,#cc3f55);color:#fff}
+.fl .f{background:linear-gradient(135deg,#3b4fd0,#7a4a9e)}.fl .k{background:linear-gradient(135deg,#2c3a8c,#d14b5a)}
+.dock{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:540px;margin:0 auto!important;z-index:15;flex-wrap:nowrap!important;overflow-x:auto;gap:2px!important;padding:7px;border-radius:28px;background:#131b3df2;border:1px solid #6d7fc766;box-shadow:0 12px 30px #0009;scrollbar-width:none}
+.dock::-webkit-scrollbar{display:none}
+.dock .dk{flex:1 0 66px!important;border:0;background:none;padding:6px 2px;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#97a3cf}
+.dock .dk:active{background:linear-gradient(180deg,#5670f0,#3448bd);color:#fff}
+.dock .dk i{width:34px!important;height:34px!important;border-radius:12px!important;font-size:19px;display:grid;place-items:center;font-style:normal;background:#ffffff14!important;box-shadow:inset 0 1px 0 #ffffff33!important;animation:fxbob 3s ease-in-out infinite}
+.dock .dk:nth-child(even) i{animation-delay:-1.5s}
+.dock .dk span{font-size:10px!important;white-space:nowrap!important}
+main:has(.dock){padding-bottom:120px}
+@media(prefers-reduced-motion:reduce){#fxbg i,.fxr,.hero,.hero .kr,.tile em,.dock .dk i{animation:none!important}.fxr{display:none}}
 </style>
 <script>
 (()=>{
