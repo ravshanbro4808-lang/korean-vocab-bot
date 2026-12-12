@@ -1361,4 +1361,50 @@ function gMatch(b,side,id){const g=S.gg;if(b.classList.contains('dn'))return;
 function gramEnd(){const g=S.gg,tot=g.mode=='match'?g.qs.reduce((s,q)=>s+q.pairs.length,0):g.qs.length,pts=Math.min(g.score*2,60);api('/score',{body:{points:pts}}).catch(()=>{});confetti();
  const wr=[...new Map(g.wrong.map(x=>[x.id,x])).values()];
  H(`${mas(g.score>=tot*.8?'Barakalla! 🎉':"Yaxshi urinish! Xatolarni qayta ko'rib chiqing 💪")}<div class=sticker>🏆 ${g.score} / ${tot}<small>+${pts} ball</small></div>${wr.length?`<h3 class=sec style="font-size:18px">Qayta ko'ring</h3>`+wr.map(x=>`<div class=card onclick="nav(gramView,${x.id})"><div><b>${esc(x.p)}</b><br><small>${esc(x.m)}</small></div><i>›</i></div>`).join(''):''}<div class=row><button class=nxt onclick="gramGame('${g.mode}'${g.only!=null?','+g.only:''})">🔁 Qayta o'ynash</button></div><div class=row><button class="b g" onclick="back()">← Grammatika</button></div>`)}
-</script></body></html>
+</script><!-- 3D dizayn qatlami: faqat ko'rinish. O'chirish uchun shu blokni olib tashlang -->
+<style id="fx3d">
+:root{--bg:#eeecfb;--fg:#1b1640;--c:#ffffffe0;--bd:#d9d4f5;--mu:#655f8a}
+@media(prefers-color-scheme:dark){:root{--bg:#0f0b26;--fg:#f1eeff;--c:#221b48d9;--bd:#3d3476;--mu:#a9a2d6}}
+body{background:radial-gradient(90% 55% at 100% 0,#e0508a2e,transparent),radial-gradient(90% 60% at 0 100%,#7b5cff38,transparent),var(--bg);background-attachment:fixed;min-height:100vh}
+#fxbg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;perspective:700px}
+#fxbg>div{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .4s ease-out}
+#fxbg i{position:absolute;font-style:normal;font-weight:900;color:#7b5cff;opacity:.16;text-shadow:1px 1px 0 #6a4cff,2px 2px 0 #5a38f0,3px 3px 0 #4a2bd0,4px 4px 0 #e0508a;animation:fxspin 14s ease-in-out infinite alternate}
+@keyframes fxspin{from{transform:translateY(-18px) rotateX(-25deg) rotateY(-40deg)}to{transform:translateY(22px) rotateX(25deg) rotateY(40deg)}}
+.card,.tile,.book,.hero{transition:transform .18s ease-out,box-shadow .18s}
+.card{border-color:var(--bd);box-shadow:0 5px 0 var(--bd),0 14px 24px #2a1a7a24,inset 0 1px 0 #ffffff55}
+.tile,.book,.hero{box-shadow:0 7px 0 #2a1a6b55,0 16px 26px #2a1a7a40,inset 0 2px 0 #ffffff59,inset 0 -18px 30px #00000018}
+.tile em,.hero .kr{filter:drop-shadow(0 6px 4px #0004)}
+.card .em{box-shadow:0 4px 0 #e8b95c,inset 0 2px 0 #fff;color:#3a2600}
+.b,.pill,.lrn,.nxt,.big2,.gold{box-shadow:0 5px 0 #2b1d8a66,0 10px 18px #4a35c040,inset 0 2px 0 #ffffff66;transition:transform .09s,box-shadow .09s,filter .2s}
+.b:active,.pill:active,.lrn:active,.nxt:active,.big2:active,.gold:active{transform:translateY(4px);box-shadow:0 1px 0 #2b1d8a66,inset 0 2px 0 #ffffff55}
+.backpill{box-shadow:0 4px 0 var(--bd)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+.fxr{position:fixed;width:14px;height:14px;margin:-7px;border-radius:50%;border:2px solid #f5a623;pointer-events:none;z-index:9999;animation:fxr .5s ease-out forwards}
+@keyframes fxr{to{transform:scale(5);opacity:0}}
+@media(prefers-reduced-motion:reduce){#fxbg i,.fxr{animation:none}.fxr{display:none}}
+</style>
+<script>
+(()=>{
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bg=document.createElement('div'),w=document.createElement('div');bg.id='fxbg';bg.setAttribute('aria-hidden','true');bg.append(w);
+[...'한글말꽃별책'].forEach((ch,n)=>{const e=document.createElement('i');e.textContent=ch;
+e.style.cssText=`left:${[6,74,42,82,10,58][n]}%;top:${[12,7,38,55,70,84][n]}%;font-size:${[78,54,40,88,62,48][n]}px;animation-delay:-${n*3}s`;w.append(e)});
+document.body.prepend(bg);
+if(calm)return;
+let el=null;
+const reset=()=>{if(el){el.style.transform='';el=null}};
+const tilt=e=>{
+ w.style.transform=`rotateY(${(e.clientX/innerWidth-.5)*14}deg) rotateX(${(.5-e.clientY/innerHeight)*10}deg)`;
+ const t=e.target.closest&&e.target.closest('.card,.tile,.book,.hero');
+ if(t!==el)reset();
+ if(!t)return;el=t;
+ const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+ t.style.transform=`perspective(700px) rotateX(${-y*12}deg) rotateY(${x*12}deg) scale(.98)`;
+};
+addEventListener('pointermove',tilt,{passive:true});
+addEventListener('pointerdown',e=>{tilt(e);const d=document.createElement('span');d.className='fxr';d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';document.body.append(d);setTimeout(()=>d.remove(),550)},{passive:true});
+['pointerup','pointercancel'].forEach(n=>addEventListener(n,reset,{passive:true}));
+addEventListener('scroll',reset,{passive:true,capture:true});
+})();
+</script>
+</body></html>
