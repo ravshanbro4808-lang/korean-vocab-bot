@@ -330,12 +330,19 @@ create table if not exists gex(id integer primary key autoincrement,gid int,ko t
 function parseEx(t){const out=[];t=String(t||'');let a=[];try{a=JSON.parse(t.match(/\[[\s\S]*\]/)[0])}catch{for(const m of t.match(/\{[^{}]*\}/g)||[])try{a.push(JSON.parse(m))}catch{}}
   for(const o of a)if(o&&/[가-힣]/.test(o.ko||'')&&o.uz)out.push({ko:String(o.ko).trim().slice(0,160),uz:String(o.uz).trim().slice(0,200)});return out.slice(0,5)}
 // So'z kartochkasi uchun misol gaplar (bir marta AI yozadi, keyin bazadan beriladi)
+const exKey=t=>String(t||'').replace(/[^가-힣0-9]/g,'');
+const wexList=id=>{const seen=new Set();return q('select ko,uz from wex where word_id=? order by rowid',id).filter(e=>!seen.has(exKey(e.ko))&&seen.add(exKey(e.ko))).slice(0,12)};
+async function wexMake(id,n){const w=one('select ko,uz from words where id=?',id);if(!w||!AI_KEY)return;
+  const used=q('select ko from wex where word_id=? union select ko from wex_old where word_id=?',id,id).map(x=>x.ko),have=new Set(used.map(exKey));
+  for(let a=0;a<3&&n>0;a++){const t=await callClaude([{role:'user',content:`Koreyscha so'z: «${w.ko}» (o'zbekcha: ${w.uz}). Shu so'z bilan TOPIK 1-2 darajasidagi ${n} ta yangi, oddiy koreys gapi yoz, o'zbekcha tarjimasi bilan. Quyidagi gaplarni va ularga o'xshashini YOZMA, boshqa vaziyat tanla:\n${used.slice(-40).join('\n')}\nFAQAT JSON: [{"ko":"...","uz":"..."}]`}],"Sen koreys tili o'qituvchisisan. Faqat JSON massiv qaytarasan.",600);
+    for(const e of parseEx(t)){const k=exKey(e.ko);if(n>0&&k&&!have.has(k)){have.add(k);used.push(e.ko);run('insert into wex(word_id,ko,uz) values(?,?,?)',id,e.ko,e.uz);n--}}}}
 app.get('/api/wex/:id',async(r,s)=>{const id=+r.params.id;if(!id||id<1)return s.json([]);
-  let a=q('select ko,uz from wex where word_id=? limit 12',id);
-  if(a.length<3){const w=one('select ko,uz from words where id=?',id);
-    if(w&&AI_KEY){try{const t=await callClaude([{role:'user',content:`Koreyscha so'z: «${w.ko}» (o'zbekcha: ${w.uz}). Shu so'zni ishlatib, TOPIK 1-2 darajasidagi 3 ta TURLI, oddiy va tabiiy koreys gapi yoz. Har birining o'zbekcha tarjimasi ham bo'lsin. FAQAT JSON qaytar: [{"ko":"...","uz":"..."}]`}],"Sen koreys tili o'qituvchisisan. Faqat JSON massiv qaytarasan.",600);
-      const n=parseEx(t);for(const e of n)run('insert into wex(word_id,ko,uz) values(?,?,?)',id,e.ko,e.uz);a=q('select ko,uz from wex where word_id=? limit 12',id)}catch(e){console.log('wex',e.message)}}}
-  s.json(a)});
+  const a=wexList(id);if(a.length<3){try{await wexMake(id,3-a.length)}catch(e){console.log('wex',e.message)}}
+  s.json(wexList(id))});
+app.post('/api/wex/:id/replace',adm('import'),async(r,s)=>{const id=+r.params.id,ko=String(r.body.ko||'');
+  if(!one('select 1 from wex where word_id=? and ko=?',id,ko))return s.json({e:'Gap topilmadi'});
+  run('insert into wex_old values(?,?)',id,ko);run('delete from wex where word_id=? and ko=?',id,ko);
+  try{await wexMake(id,1)}catch(e){console.log('wex',e.message)}s.json({list:wexList(id)})});
 // Grammatika (pullik: obuna yoki bepul sinov)
 const gramGate=(r,s,n)=>active(r.u)?n():s.status(402).json({e:'pay'});
 db.exec(`create table if not exists gcustom(id integer primary key autoincrement,p text,l int,c text,m text,u text,ex text,created int)`);
@@ -388,7 +395,7 @@ app.get('/api/words',(r,s)=>{const {dict,level,pos,section,mode}=r.query;
   const a=[r.u.id,dict];
   for(const [k,v] of [['level',level],['pos',pos],['section',section]])if(v){sql+=` and w.${k}=?`;a.push(v)}
   if(mode==='learned')sql+=' and l.word_id is not null';if(mode==='new')sql+=' and l.word_id is null';
-  s.json(q(sql+' order by w.id',...a))});
+  s.json(q(sql+' order by coalesce(w.ord,w.id)',...a))});
 app.post('/api/learned',(r,s)=>{r.body.on?run('insert or ignore into learned values(?,?)',r.u.id,r.body.id):run('delete from learned where user_id=? and word_id=?',r.u.id,r.body.id);s.json({ok:1})});
 const GRAM={
  particle:[{q:"저___ 학생이에요.",h:"Men talabaman.",o:["는","를","가","에서"],a:"는"},{q:"책___ 읽어요.",h:"Kitob o'qiyman.",o:["를","을","이","는"],a:"을"},{q:"친구___ 와요.",h:"Do'st keladi.",o:["이","가","을","은"],a:"가"},{q:"학교___ 가요.",h:"Maktabga boraman.",o:["에","에서","를","도"],a:"에"},{q:"집___ 공부해요.",h:"Uyda o'qiyman.",o:["에","에서","를","가"],a:"에서"},{q:"물___ 마셔요.",h:"Suv ichaman.",o:["를","을","가","는"],a:"을"},{q:"커피___ 좋아해요.",h:"Kofeni yoqtiraman.",o:["을","를","이","은"],a:"를"},{q:"선생님___ 책이에요.",h:"O'qituvchining kitobi.",o:["의","에","를","도"],a:"의"}],
@@ -643,6 +650,7 @@ app.post('/api/admin/dict/:id',adm('dicts'),(r,s)=>{const b=r.body;
   if(b.levels)run('update dicts set levels=? where id=?',+b.levels,r.params.id);
   if(b.name)run('update dicts set name=? where id=?',b.name,r.params.id);
   if('lvl'in b)run('update dicts set lvl=? where id=?',LVL(b.lvl),r.params.id);
+  if(b.nsec!==undefined){run('update dicts set nsec=? where id=?',Math.max(0,Math.min(+b.nsec||0,500)),r.params.id);resection(+r.params.id)}
   if(b.sec){run('update dicts set sec=? where id=?',+b.sec,r.params.id);resection(+r.params.id)}
   if(b.del)run('update dicts set deleted=1,del_ts=? where id=?',Date.now(),r.params.id);
   if(b.restore)run('update dicts set deleted=0,del_ts=0 where id=?',r.params.id);
@@ -719,11 +727,11 @@ async function aiWords(items,txt,vis,defPos,auto,job){
       const rgs=[];
       if(vis.pageList&&vis.pageList.length){for(let i=0;i<vis.pageList.length;i+=8)rgs.push(vis.pageList.slice(i,i+8))}
       else if(vis.mime==='application/pdf'&&vis.pages>8){for(let p=1;p<=vis.pages;p+=8){const g=[];for(let k=p;k<p+8&&k<=vis.pages;k++)g.push(k);rgs.push(g)}}else rgs.push(null);
-      let ri=0,dn=0,lastE='';const wv=async()=>{while(ri<rgs.length){const rg=rgs[ri++],pr=wp()+(rg?"\n\nFAQAT PDFning quyidagi sahifalaridagi so'zlarni ol (sahifa raqamlari): "+rg.join(', ')+". Har bir sahifani to'liq o'qi, hech bir so'zni tashlab ketma.":"")+(vis.scope?scopeAsk(vis.scope):"");let okc=0;
-        for(let a=0;a<3&&!okc;a++){try{const w=parseWords(await geminiFile(vis.ref||vis.b64||(vis.b64=vis.buf.toString('base64')),vis.mime,pr,30000));got.push(...w);okc=1}catch(e){lastE=friendlyErr(e&&e.message||e);await new Promise(z=>setTimeout(z,2000))}}
+      let ri=0,dn=0,lastE='';const PT=[];const wv=async()=>{while(ri<rgs.length){const k=ri,rg=rgs[ri++],pr=wp()+(rg?"\n\nFAQAT PDFning quyidagi sahifalaridagi so'zlarni ol (sahifa raqamlari): "+rg.join(', ')+". Har bir sahifani to'liq o'qi, hech bir so'zni tashlab ketma.":"")+(vis.scope?scopeAsk(vis.scope):"");let okc=0;
+        for(let a=0;a<3&&!okc;a++){try{const w=parseWords(await geminiFile(vis.ref||vis.b64||(vis.b64=vis.buf.toString('base64')),vis.mime,pr,30000));PT[k]=w;okc=1}catch(e){lastE=friendlyErr(e&&e.message||e);await new Promise(z=>setTimeout(z,2000))}}
         if(!okc){failed++;if(job)job.failedPages.push(...(rg||[]))}
         dn++;if(job){job.stage="AI fayldan so'zlarni qidiryapti ("+dn+"/"+rgs.length+")...";rd(job,'AI',dn,rgs.length,got.length,'qism')}}};
-      await Promise.all(Array.from({length:Math.min(4,rgs.length)},wv));if(!got.length&&job)job.aiErr=lastE||"AI fayldan so'z topa olmadi"}
+      await Promise.all(Array.from({length:Math.min(4,rgs.length)},wv));for(const x of PT)if(x)got.push(...x);if(!got.length&&job)job.aiErr=lastE||"AI fayldan so'z topa olmadi"}
     else{const cs=[];const CSZ=txt.length>3e6?7000:4000;for(let i=0;i<txt.length&&i<20000000;i+=CSZ){let e=Math.min(txt.length,i+CSZ);const nl=txt.indexOf('\n',e);if(nl>0&&nl-e<400)e=nl;cs.push(txt.slice(i,e));i=e-CSZ}
       if(txt.length>20000000&&job)job.warn.push("Fayl juda katta: faqat dastlabki 20 000 000 belgi qayta ishlandi.");
       let ci=0,dn=0;const bad=[];
@@ -752,6 +760,7 @@ async function aiWords(items,txt,vis,defPos,auto,job){
   const seen=new Set(),out=[];
   for(const g of got)if(!seen.has(g.ko)){seen.add(g.ko);out.push({ko:g.ko,uz:cleanUz(g.uz),pos:(auto&&g.pos)||defPos,px:!!(auto&&g.pos),form:g.form&&g.form!==g.ko?g.form:''})}
   for(const it of items)if(!seen.has(it.ko)){seen.add(it.ko);out.push(it)}
+  if(!vis&&txt&&txt.length<2e6){const at=new Map(out.map(o=>{let i=txt.indexOf(o.form||o.ko);if(i<0)i=txt.indexOf(o.ko);if(i<0&&/다$/.test(o.ko))i=txt.indexOf(o.ko.slice(0,-1));return [o,i<0?1e12:i]}));out.sort((a,b)=>at.get(a)-at.get(b))}
   return out}
 async function tr(t){
   const tryit=async f=>{try{const v=await f();return v&&v!==t?v:''}catch{return ''}},sg=()=>AbortSignal.timeout(7000);
@@ -865,7 +874,10 @@ async function extract0(file,defPos,auto,job){
     job.warn.push("Faqat shu qism olindi: «"+sc+"»")}
   const P=mkParser(defPos,auto,/\.(xlsx|xls|ods|csv|tsv)$/.test(nm));{const LN=txt.split(/\r?\n/),ST=20000;for(let i=0;i<LN.length;i+=ST){P.feed(LN.slice(i,i+ST),false);if(job){const c=Math.min(i+ST,LN.length);job.stage="Matn tahlil qilinmoqda ("+c+" / "+LN.length+" qator)...";rd(job,"Matn tahlili",c,LN.length,P.items.length,'qator')}await new Promise(z=>setImmediate(z))}P.feed([],true)}P.finish();const items=P.items;
   const vis=visual&&{buf:(buf&&buf.length<14e6)?buf:null,path:file.path,size,mime:visual,pages,pageList:vpl,partial:!!vpl,scope:(job&&job.scope)||''};try{return await aiWords(items,txt,vis,defPos,auto,job)}finally{if(vis&&vis.ref)geminiDelete(vis.ref)}}
+for(const c of ['alter table dicts add column nsec int default 0','alter table words add column ord int'])try{db.exec(c)}catch{}
+db.exec('create table if not exists wex_old(word_id int,ko text)');
 async function addWords(job,d,items,levelOf,auto){
+  const base=one('select coalesce(max(coalesce(ord,id)),0) m from words').m+1;
   job.stage="Tekshirilmoqda...";
   const yld=()=>new Promise(z=>setImmediate(z));
   const src=items.slice(0,MAXW_G),have=new Set(q('select ko from words where dict_id=?',d.id).map(x=>x.ko)),todo=[];
@@ -873,10 +885,10 @@ async function addWords(job,d,items,levelOf,auto){
   for(let i=0;i<src.length;i++){if(!have.has(src[i].ko))todo.push(src[i]);if(i%4000===3999){job.chk.cur=i+1;job.stage="Takroriy so'zlar tekshirilmoqda ("+(i+1)+" / "+src.length+")...";await yld()}}
   job.chk.cur=src.length;
   job.dups=Math.max(0,Math.min(items.length,MAXW_G)-todo.length);todo.forEach((it,i)=>it.idx=i);job.found=items.length;job.total=todo.length;job.done=0;if(job.rd){job.rd.pct=100;job.rd.cur=job.rd.tot;job.rd.words=items.length}
-  const wl=['b','o','y'].includes(job.wlvl)?job.wlvl:(['b','o','y'].includes(d.lvl)?d.lvl:''),ins=db.prepare('insert into words(dict_id,level,pos,section,ko,uz,lvl,form) values(?,?,?,?,?,?,?,?)'),cnt={};
+  const wl=['b','o','y'].includes(job.wlvl)?job.wlvl:(['b','o','y'].includes(d.lvl)?d.lvl:''),ins=db.prepare('insert into words(dict_id,level,pos,section,ko,uz,lvl,form,ord) values(?,?,?,?,?,?,?,?,?)'),cnt={};
   const put=list=>{db.transaction(()=>{for(const it of list){const lv=levelOf(it.idx,todo.length,it),k=lv+'|'+it.pos;
     if(cnt[k]==null)cnt[k]=one('select count(*) n from words where dict_id=? and level=? and pos=?',d.id,lv,it.pos).n;
-    const rr=ins.run(d.id,lv,it.pos,Math.floor(cnt[k]/d.sec)+1,it.ko,it.uz,(job.wlBy&&job.wlBy[lv])||wl,it.form||'');(job.ids=job.ids||[]).push(rr.lastInsertRowid);cnt[k]++;
+    const rr=ins.run(d.id,lv,it.pos,Math.floor(cnt[k]/d.sec)+1,it.ko,it.uz,(job.wlBy&&job.wlBy[lv])||wl,it.form||'',base+it.idx);(job.ids=job.ids||[]).push(rr.lastInsertRowid);cnt[k]++;
     job.perLevel[lv]=(job.perLevel[lv]||0)+1;job.perPos[it.pos]=(job.perPos[it.pos]||0)+1;job.added++}})()};
   const aiOn=!!AI_KEY,needAI=it=>!it.uz||(auto&&!it.px);
   const first=todo.filter(it=>it.uz&&!(aiOn&&needAI(it)));job.stage="So'zlar bazaga yozilmoqda...";for(let i=0;i<first.length;i+=500){put(first.slice(i,i+500));job.done=Math.min(first.length,i+500);await yld()}
@@ -950,7 +962,7 @@ setInterval(()=>{try{for(const f of fs.readdirSync(DATA+'/uploads'))if(/^up_[a-f
 const rdErr=job=>job.readErr?("Faylni o'qib bo'lmadi: "+job.readErr):job.aiErr?("Gemini javob bermadi: "+job.aiErr+" — birozdan keyin qayta urinib ko'ring."):"Faylni o'qib bo'lmadi (.doc bo'lsa, .docx yoki PDF qilib saqlang; rasm/skan faqat Gemini bilan o'qiladi)";
 async function runImportJob(job,F,P){try{job.wlvl=P.wlvl;job.scope=P.scope||'';const d=one('select * from dicts where id=?',P.dict_id);if(!d||d.deleted){job.err="Kitob topilmadi";return}
   const items=await extract(F,P.pos,P.auto,job);if(!items){job.err=rdErr(job);return}
-  await addWords(job,d,items,()=>+P.level,P.auto)}catch(e){job.err=String(e.message||e)}finally{job.fin=true;rmF(F)}}
+  await addWords(job,d,items,()=>+P.level,P.auto);resection(d.id)}catch(e){job.err=String(e.message||e)}finally{job.fin=true;rmF(F)}}
 async function runBookJob(job,F,P){try{job.scope=P.scope||'';const items=await extract(F,P.pos,P.auto,job);if(!items){job.err=rdErr(job);return}
   let L=P.L,levelOf;
   if(P.lvl==='all'){L=3;job.wlBy={1:'b',2:'o',3:'y'};job.stage="So'zlar darajasi aniqlanmoqda (AI)...";await classifyLevels(items,job);
@@ -959,7 +971,8 @@ async function runBookJob(job,F,P){try{job.scope=P.scope||'';const items=await e
   let d=job.dict_id&&one('select * from dicts where id=? and deleted=0',job.dict_id);
   if(!d){const id=run('insert into dicts(name,levels,sec,lvl) values(?,?,?,?)',P.name,L,30,P.lvl).lastInsertRowid;d=one('select * from dicts where id=?',id);job.dict_id=id}
   job.wlvl=P.lvl==='all'?'':P.lvl;
-  await addWords(job,d,items,levelOf,P.auto)}catch(e){job.err=String(e.message||e)}finally{job.fin=true;rmF(F)}}
+  if(P.nsec){run('update dicts set nsec=? where id=?',P.nsec,d.id)}
+  await addWords(job,d,items,levelOf,P.auto);resection(d.id)}catch(e){job.err=String(e.message||e)}finally{job.fin=true;rmF(F)}}
 // ish parametrlari bazaga yoziladi: server qayta ishga tushsa, ish avtomatik davom etadi
 const startJob=(job,F,P)=>{job.params={F:{path:F.path,originalname:F.originalname,size:F.size},P,tries:0};saveJob(job);(P.kind==='book'?runBookJob:runImportJob)(job,F,P)};
 app.post('/api/admin/import',adm('import'),upBig.single('file'),(r,s)=>{
@@ -968,7 +981,7 @@ app.post('/api/admin/import',adm('import'),upBig.single('file'),(r,s)=>{
 app.post('/api/admin/book',adm('import'),upBig.single('file'),(r,s)=>{
   const b=r.body,name=(b.name||'').trim(),pos=b.pos||'ot',lvl=LVL(b.lvl),L=Math.max(1,Math.min(+b.levels||1,30));
   if(!name)return s.json({e:"Kitob nomi kelmadi"});const F=pickFile(r);if(!F||F.bad)return s.json({e:(F&&F.bad)||"Fayl serverga yetib bormadi"});
-  const job=newJob();if(+b.dict_id)job.dict_id=+b.dict_id;s.json({job:job.id});startJob(job,F,{kind:'book',scope:String(b.scope||'').trim().slice(0,600),name,pos,lvl,L,auto:b.auto==='1'})});
+  const job=newJob();if(+b.dict_id)job.dict_id=+b.dict_id;s.json({job:job.id});startJob(job,F,{kind:'book',nsec:Math.max(0,Math.min(+b.nsec||0,500)),scope:String(b.scope||'').trim().slice(0,600),name,pos,lvl,L,auto:b.auto==='1'})});
 function resumeJobs(){try{for(const r of db.prepare('select * from jobs').all()){let j;try{j=JSON.parse(r.j)}catch{continue}if(j.fin||jobs[j.id])continue;
   const pr=j.params;
   if(pr&&pr.F&&pr.P&&fs.existsSync(pr.F.path)&&(pr.tries||0)<2){pr.tries=(pr.tries||0)+1;
@@ -983,10 +996,10 @@ app.get('/api/admin/status',adm('admins'),(r,s)=>s.json({key:!!AI_KEY,keyLen:(AI
 app.post('/api/admin/claude-test',adm('admins'),async(r,s)=>{if(!AI_KEY)return s.json({ok:false,error:"GEMINI_API_KEY serverda ko'rinmayapti. Railway → Variables'ga qo'shing va Deploy bosing. Ikkita loyiha bo'lsa, domen bog'langan loyihaga qo'shing."});
   try{const t=await callClaude([{role:'user',content:"Bir so'z bilan javob ber: tayyormisan?"}],"Qisqa javob ber.",50);s.json({ok:true,reply:t,model:FOXM})}catch(e){s.json({ok:false,error:String(e.message||e)})}});
 
-function resection(id){const d=one('select * from dicts where id=?',id);if(!d)return;const rows=q('select id,level,pos from words where dict_id=? order by id',id),c={};const up=db.prepare('update words set section=? where id=?');db.transaction(()=>{for(const w of rows){const k=w.level+'|'+w.pos;c[k]=c[k]||0;up.run(Math.floor(c[k]/d.sec)+1,w.id);c[k]++}})()}
+function resection(id){const d=one('select * from dicts where id=?',id);if(!d)return;const rows=q('select id,level,pos from words where dict_id=? order by coalesce(ord,id)',id),c={},tot={},key=w=>d.nsec>0?w.level:w.level+'|'+w.pos;for(const w of rows)tot[key(w)]=(tot[key(w)]||0)+1;const up=db.prepare('update words set section=? where id=?');db.transaction(()=>{for(const w of rows){const k=key(w);c[k]=c[k]||0;up.run(d.nsec>0?Math.floor(c[k]*d.nsec/tot[k])+1:Math.floor(c[k]/d.sec)+1,w.id);c[k]++}})()}
 
 // Bitta-bitta so'z qo'shish: koreyscha va/yoki o'zbekcha yoziladi, qolganini va misol gapni AI tuzadi
-app.post('/api/admin/word-add',adm('import'),async(r,s)=>{try{
+app.post('/api/admin/word-add',adm('import'),async(r,s)=>{s.on('finish',()=>{const id=+r.body.dict_id;if(id)resection(id)});try{
   const b=r.body,d=one('select * from dicts where id=?',+b.dict_id);if(!d||d.deleted)return s.status(400).json({e:'bad',msg:"Lug'at tanlanmagan"});
   let ko=String(b.ko||'').trim().slice(0,80),uz=String(b.uz||'').trim().slice(0,120);
   if(!ko&&!uz)return s.json({e:'empty',msg:"Koreyscha yoki o'zbekcha so'zni yozing"});
