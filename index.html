@@ -660,7 +660,7 @@ async function home(){S.admOpen=null;head('');const [d,st,mm]=await Promise.all(
  const lv=Math.floor(st.learned/50)+1,pr=Math.round((st.learned%50)/50*100);
  const dock=[['📖','Grammatika','nav(gramHome)','#7b5cff,#e0508a'],['🎮',"O'yinlar",'nav(gHub)','#ff8a5c,#e0508a'],['📝','Topshiriq','nav(vTasks)','#2e8a69,#0f8a9d'],['🦊','Tulki',"nav(foxChat)",'#ffb347,#ff7a45'],['🏆','Reyting','nav(rating)','#4a3f93,#7b5cff'],['💎','Obuna','sheet()','#d48a1c,#f5c05a']];
  dock.push(['👤','Profil','nav(vProfile)','#651fff,#d500f9']);if(me.is_admin)dock.push(['⚙️','Sozlamalar','S.admOpen=null;nav(vAdmin)','#5b6577,#2c3340']);
- H(`<div class=hero><i class=kr>안녕</i><small>Annyeong! 안녕하세요</small><h2>Salom, ${esc(me.name)}</h2><div class=xp><i style="width:${pr}%"></i></div><small>${lv}-daraja · keyingisigacha ${50-st.learned%50} so'z · ${st.rank} ball (hafta)</small></div>
+ H(`<div class=hero><i class=kr>안녕</i><small>Annyeong! 안녕하세요</small><h2>Salom, ${esc(me.name)}</h2><div class=xp><i style="width:${pr}%"></i></div><small>${lv}-daraja · keyingisigacha ${50-st.learned%50} so'z · ${st.rank} ball (hafta)</small><button id=gear aria-label="Sozlama" onclick="themeBox()">⚙️</button></div>
  <div class=dock>${dock.map(x=>`<button class=dk onclick="${x[2]}"><i style="background:linear-gradient(145deg,${x[3]})">${x[0]}</i><span>${x[1]}</span></button>`).join('')}</div>
  <h3 class=sec>Kitoblar</h3><div class=grid>${d.map((x,i)=>bkOk(x)?book(x,i):'').join('')||'<p class=s>Hali lug\'at yo\'q</p>'}</div>
  <div class=card onclick="sheet()"><div><small>${me.active?'OBUNA FAOL':"OBUNA YO'Q"}</small><br><b>${me.active?(me.is_admin?'Admin':D(me.paid_until)+' gacha ('+Math.max(0,Math.ceil((me.paid_until-Date.now())/864e5))+' kun)'):"Hamma narsa obuna bilan ochiladi"}</b></div><i>›</i></div>
@@ -1454,12 +1454,11 @@ html body :is(button,.opt2,.b,.nxt,.big2,.pill,.lrn,.gold,.cb,.bkb,.chp,.lv,.sen
 html body :is(textarea,.dk,.dk i):not(#_):not(#_):not(#_):not(#_):not(#_){border-radius:24px!important}
 </style>
 <style>html body main :is(.card,.hero,.hero2,.sticker,.tile,.book,.gl):not(#_):not(#_):not(#_):not(#_):not(#_){transform:none!important;translate:none!important;rotate:none!important;scale:none!important;animation:none!important}</style>
-<button id=mixb hidden onclick="mix()">🔀 Aralashtirish</button><button id=gear aria-label="Sozlama" onclick="themeBox()">⚙️</button>
+<button id=mixb hidden onclick="mix()">🔀 Aralashtirish</button>
 <style id="theme">
 #gear,#mixb{position:fixed;z-index:40;border:1px solid var(--bd);background:var(--c);color:var(--fg);border-radius:999px;font:600 14px system-ui}
-#gear{top:calc(8px + env(safe-area-inset-top,0px));right:10px;width:42px;height:42px;font-size:20px}
+.hero{position:relative}.hero #gear{position:absolute;top:12px;right:12px;z-index:3;width:44px;height:44px;font-size:21px}
 #mixb{right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:12px 18px}#mixb[hidden]{display:none}
-#hd{padding-right:60px}#hd:empty+main{padding-top:56px!important}
 #tbox{position:fixed;inset:0;z-index:60;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
 #tbox>div{background:var(--c);color:var(--fg);border-radius:28px;padding:20px;width:100%;max-width:320px;display:grid;gap:10px}
 #tbox button{padding:14px;border-radius:999px;border:2px solid var(--bd);background:none;color:inherit;font:600 16px system-ui}#tbox button.on{border-color:#5670f0;background:#5670f033}
