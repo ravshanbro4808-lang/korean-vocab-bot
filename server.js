@@ -697,6 +697,13 @@ async function geminiVoice(hist,system,audio){
   if(cs.length&&cs[cs.length-1].role==='user')cs[cs.length-1].parts.push(au);else cs.push({role:'user',parts:[au]});
   const cfg=gcfg(FOXM,700,1);cfg.responseMimeType='application/json';
   return geminiRaw(cs,system,cfg)}
+const scopeAsk=sc=>"\n\nFoydalanuvchi faylning FAQAT shu qismini so'radi: «"+sc+"». Boshqa joydagi so'zlarni OLMA. Bu qismda so'z bo'lmasa [] qaytar.";
+async function scopeLines(txt,sc){
+  const L=txt.split(/\r?\n/);let body='';for(let i=0;i<L.length&&body.length<1500000;i++)body+=(i+1)+'|'+L[i].slice(0,100)+'\n';
+  const a=await callClaude([{role:'user',content:"Quyida raqamlangan qatorli hujjat. Foydalanuvchi so'ragan qism: «"+sc+"». Shu qismga tegishli qator oraliqlarini top. FAQAT JSON qaytar: [[boshi,oxiri],...]. Topilmasa [].\n\n"+body}],"Faqat JSON qaytar.",2000);
+  const r=JSON.parse((String(a).match(/\[[\s\S]*\]/)||['[]'])[0]),keep=new Set();
+  for(const [x,y] of r)for(let i=Math.max(1,x);i<=Math.min(L.length,y);i++)keep.add(i-1);
+  return L.filter((l,i)=>keep.has(i)).join('\n')}
 async function aiWords(items,txt,vis,defPos,auto,job){
   const kL=txt.split(/\n/).filter(l=>/[가-힣]/.test(l)).length,good=items.filter(i=>i.uz).length;
   if(job)job.expected=kL;
@@ -707,10 +714,12 @@ async function aiWords(items,txt,vis,defPos,auto,job){
         if(vis.mime==='application/pdf'&&!vis.pages){vis.pages=parseInt(await geminiFile(vis.ref,vis.mime,"Bu PDF faylda nechta sahifa bor? Faqat bitta butun son yoz.",50))||0;if(job)job.pages=vis.pages}}
         catch(e){if(job)job.aiErr=friendlyErr(e&&e.message||e);return vis.partial?items:null}}
       if(job)job.stage="AI fayldan so'zlarni qidiryapti...";
+      if(vis.scope&&vis.mime==='application/pdf'&&vis.pages>8){let pl=[];try{const a=await geminiFile(vis.ref||vis.b64||(vis.b64=vis.buf.toString('base64')),vis.mime,"Foydalanuvchi so'ragan qism: «"+vis.scope+"». U PDFning qaysi sahifalarida (fayldagi tartib raqami, 1 dan)? FAQAT JSON massiv qaytar, masalan [3,4,5]. Topilmasa [].",4000);pl=JSON.parse((a.match(/\[[\d,\s]*\]/)||['[]'])[0])}catch{}
+        vis.pageList=[...new Set(pl)].filter(p=>p>0&&p<=vis.pages);if(!vis.pageList.length){if(job)job.readErr="ko'rsatgan qismingiz faylda topilmadi: «"+vis.scope+"». Aniqroq yozing (masalan: 5-12 sahifalar)";return null}}
       const rgs=[];
       if(vis.pageList&&vis.pageList.length){for(let i=0;i<vis.pageList.length;i+=8)rgs.push(vis.pageList.slice(i,i+8))}
       else if(vis.mime==='application/pdf'&&vis.pages>8){for(let p=1;p<=vis.pages;p+=8){const g=[];for(let k=p;k<p+8&&k<=vis.pages;k++)g.push(k);rgs.push(g)}}else rgs.push(null);
-      let ri=0,dn=0,lastE='';const wv=async()=>{while(ri<rgs.length){const rg=rgs[ri++],pr=wp()+(rg?"\n\nFAQAT PDFning quyidagi sahifalaridagi so'zlarni ol (sahifa raqamlari): "+rg.join(', ')+". Har bir sahifani to'liq o'qi, hech bir so'zni tashlab ketma.":"");let okc=0;
+      let ri=0,dn=0,lastE='';const wv=async()=>{while(ri<rgs.length){const rg=rgs[ri++],pr=wp()+(rg?"\n\nFAQAT PDFning quyidagi sahifalaridagi so'zlarni ol (sahifa raqamlari): "+rg.join(', ')+". Har bir sahifani to'liq o'qi, hech bir so'zni tashlab ketma.":"")+(vis.scope?scopeAsk(vis.scope):"");let okc=0;
         for(let a=0;a<3&&!okc;a++){try{const w=parseWords(await geminiFile(vis.ref||vis.b64||(vis.b64=vis.buf.toString('base64')),vis.mime,pr,30000));got.push(...w);okc=1}catch(e){lastE=friendlyErr(e&&e.message||e);await new Promise(z=>setTimeout(z,2000))}}
         if(!okc){failed++;if(job)job.failedPages.push(...(rg||[]))}
         dn++;if(job){job.stage="AI fayldan so'zlarni qidiryapti ("+dn+"/"+rgs.length+")...";rd(job,'AI',dn,rgs.length,got.length,'qism')}}};
@@ -741,7 +750,7 @@ async function aiWords(items,txt,vis,defPos,auto,job){
     const keep=got.filter(ok),drop=got.length-keep.length;got.length=0;for(const x of keep)got.push(x);if(drop&&job)job.warn.push("Faylda uchramagan "+drop+" ta so'z (AI o'zidan qo'shgan) olib tashlandi.")}
   if(!got.length)return (vis&&!vis.partial)?null:items;
   const seen=new Set(),out=[];
-  for(const g of got)if(!seen.has(g.ko)){seen.add(g.ko);out.push({ko:g.ko,uz:g.uz,pos:(auto&&g.pos)||defPos,px:!!(auto&&g.pos),form:g.form&&g.form!==g.ko?g.form:''})}
+  for(const g of got)if(!seen.has(g.ko)){seen.add(g.ko);out.push({ko:g.ko,uz:cleanUz(g.uz),pos:(auto&&g.pos)||defPos,px:!!(auto&&g.pos),form:g.form&&g.form!==g.ko?g.form:''})}
   for(const it of items)if(!seen.has(it.ko)){seen.add(it.ko);out.push(it)}
   return out}
 async function tr(t){
@@ -761,10 +770,11 @@ const normPos=x=>{x=String(x||'').trim().replace(/[()\[\]{}.:]/g,'');if(!x)retur
   for(const [re,p] of POSMAP)if(re.test(x)&&has0(p))return p;
   const l=x.toLowerCase();for(const p of ps)if(l===p.key||l===String(p.name).toLowerCase()||(p.ko&&x===p.ko))return p.key;return ''};
 const posKeys=()=>getPoss().map(p=>p.key).join('|')+'|boshqa';
+function cleanUz(t){return String(t||'').replace(/^\s*[Oo][‘’ʻʼ'`´]?[Zz]bekcha(?:\s*[:：]\s*|(?=\p{Lu}))/u,'').trim()}
 function mkParser(defPos,auto,isTab){
   const items=[],seen=new Set();let cur='',carry=null;
   const hasK=x=>/[가-힣]/.test(x),lat=x=>/\p{L}/u.test(x)&&!hasK(x);
-  const add=(ko,uz)=>{ko=ko.trim();uz=uz.trim();let p=cur,px=!!cur;
+  const add=(ko,uz)=>{ko=ko.trim();uz=cleanUz(uz);let p=cur,px=!!cur;
     const tg=uz.match(/\s*[(\[]\s*([^)\]]+?)\s*[)\]]\s*$/);if(tg&&normPos(tg[1])){p=normPos(tg[1]);px=true;uz=uz.slice(0,tg.index).trim()}
     uz=uz.replace(/^["“”«»]+|["“”«»]+$/g,'').trim();
     const ps=uz.split(/\s*[,;|\t]\s*/);if(ps.length>1&&normPos(ps[ps.length-1])){p=normPos(ps.pop());px=true;uz=ps.join(', ')}
@@ -825,7 +835,7 @@ function pdfChild(path,job){return new Promise(res=>{let out=[],err='',done=0,tm
 async function extract0(file,defPos,auto,job){
   const nm=file.originalname.toLowerCase(),size=fs.statSync(file.path).size,ext=(nm.match(/\.([a-z0-9]+)$/)||[])[1]||'',gm=GEMMIME[ext],bigVis=!!(gm&&USE_GEMINI&&size>6e6&&(ext!=='pdf'||size>150e6));
   if(ext==='hwp'){if(job)job.readErr="eski .hwp formati o'qilmaydi — Hangul'da «Boshqacha saqlash» orqali PDF, HWPX yoki DOCX qilib saqlang";return null}
-  if(!bigVis&&size>(+process.env.STREAM_MIN||50e6)&&await looksText(file.path,ext))return await streamExtract(file,defPos,auto,job,size);
+  if(!bigVis&&size>(+process.env.STREAM_MIN||50e6)&&await looksText(file.path,ext)){if(job&&job.scope){job.readErr="juda katta matn faylida qism tanlab bo'lmaydi: kerakli qismini alohida fayl qiling";return null}return await streamExtract(file,defPos,auto,job,size)}
   let buf=null;if(!bigVis){if(size>150e6){if(job)job.readErr="fayl juda katta ("+Math.round(size/1e6)+" MB). "+(GEMMIME[ext]?"PDF/rasm/audio/video uchun GEMINI_API_KEY kerak.":"Word/Excel/arxiv kabi fayllar bunchalik katta bo'lsa o'qilmaydi — uni TXT yoki CSV qilib saqlab yuklang (TXT/CSV 8 GB gacha o'qiladi).");return null}buf=fs.readFileSync(file.path)}
   let txt='',visual=null,pages=0,vpl=null;const emptyP=[];
   try{
@@ -846,8 +856,15 @@ async function extract0(file,defPos,auto,job){
     else{let t=buf.toString('utf8');if(buf[0]===0xFF&&buf[1]===0xFE)t=buf.toString('utf16le');else if((t.match(/\uFFFD/g)||[]).length>3){try{t=new TextDecoder('euc-kr').decode(buf)}catch{}}txt=t.replace(/^\uFEFF/,'')}
   }catch(e){if(job)job.readErr=String((e&&e.message)||e).slice(0,200);return null}
   if(job&&!visual&&!txt.trim()&&buf.length>=14e6)job.readErr="fayl juda katta (skan/rasm PDF 14 MB dan oshmasin) — uni bo'lib yuklang";
-  txt=txt.normalize('NFC');const P=mkParser(defPos,auto,/\.(xlsx|xls|ods|csv|tsv)$/.test(nm));{const LN=txt.split(/\r?\n/),ST=20000;for(let i=0;i<LN.length;i+=ST){P.feed(LN.slice(i,i+ST),false);if(job){const c=Math.min(i+ST,LN.length);job.stage="Matn tahlil qilinmoqda ("+c+" / "+LN.length+" qator)...";rd(job,"Matn tahlili",c,LN.length,P.items.length,'qator')}await new Promise(z=>setImmediate(z))}P.feed([],true)}P.finish();const items=P.items;
-  const vis=visual&&{buf:(buf&&buf.length<14e6)?buf:null,path:file.path,size,mime:visual,pages,pageList:vpl,partial:!!vpl};try{return await aiWords(items,txt,vis,defPos,auto,job)}finally{if(vis&&vis.ref)geminiDelete(vis.ref)}}
+  txt=txt.normalize('NFC');const sc=(job&&job.scope)||'';
+  if(sc){if(!AI_KEY){job.readErr="faylning bir qismini tanlash uchun GEMINI_API_KEY kerak";return null}
+    if(!visual&&/\.pdf$/.test(nm)&&USE_GEMINI)visual='application/pdf';
+    if(visual){txt='';vpl=null}
+    else{job.stage="Ko'rsatilgan qism qidirilyapti...";try{txt=await scopeLines(txt,sc)}catch(e){job.readErr="kerakli qismni ajratib bo'lmadi, qayta urinib ko'ring";return null}
+      if(!txt.trim()){job.readErr="ko'rsatgan qismingiz faylda topilmadi: «"+sc+"»";return null}}
+    job.warn.push("Faqat shu qism olindi: «"+sc+"»")}
+  const P=mkParser(defPos,auto,/\.(xlsx|xls|ods|csv|tsv)$/.test(nm));{const LN=txt.split(/\r?\n/),ST=20000;for(let i=0;i<LN.length;i+=ST){P.feed(LN.slice(i,i+ST),false);if(job){const c=Math.min(i+ST,LN.length);job.stage="Matn tahlil qilinmoqda ("+c+" / "+LN.length+" qator)...";rd(job,"Matn tahlili",c,LN.length,P.items.length,'qator')}await new Promise(z=>setImmediate(z))}P.feed([],true)}P.finish();const items=P.items;
+  const vis=visual&&{buf:(buf&&buf.length<14e6)?buf:null,path:file.path,size,mime:visual,pages,pageList:vpl,partial:!!vpl,scope:(job&&job.scope)||''};try{return await aiWords(items,txt,vis,defPos,auto,job)}finally{if(vis&&vis.ref)geminiDelete(vis.ref)}}
 async function addWords(job,d,items,levelOf,auto){
   job.stage="Tekshirilmoqda...";
   const yld=()=>new Promise(z=>setImmediate(z));
@@ -931,10 +948,10 @@ function pickFile(r){if(r.file)return r.file;const id=String(r.body.upload_id||'
   try{const sz=fs.statSync(upPath(id)).size;if(+r.body.upload_size&&sz!==+r.body.upload_size)return {bad:'Fayl to\'liq yuklanmadi ('+sz+' / '+r.body.upload_size+' bayt) — qayta urinib ko\'ring'};return {path:upPath(id),originalname:String(r.body.upload_name||'file'),size:sz}}catch{return null}}
 setInterval(()=>{try{for(const f of fs.readdirSync(DATA+'/uploads'))if(/^up_[a-f0-9]{16}\.part$/.test(f)&&Date.now()-fs.statSync(DATA+'/uploads/'+f).mtimeMs>864e5)fs.unlinkSync(DATA+'/uploads/'+f)}catch{}},36e5).unref();
 const rdErr=job=>job.readErr?("Faylni o'qib bo'lmadi: "+job.readErr):job.aiErr?("Gemini javob bermadi: "+job.aiErr+" — birozdan keyin qayta urinib ko'ring."):"Faylni o'qib bo'lmadi (.doc bo'lsa, .docx yoki PDF qilib saqlang; rasm/skan faqat Gemini bilan o'qiladi)";
-async function runImportJob(job,F,P){try{job.wlvl=P.wlvl;const d=one('select * from dicts where id=?',P.dict_id);if(!d||d.deleted){job.err="Kitob topilmadi";return}
+async function runImportJob(job,F,P){try{job.wlvl=P.wlvl;job.scope=P.scope||'';const d=one('select * from dicts where id=?',P.dict_id);if(!d||d.deleted){job.err="Kitob topilmadi";return}
   const items=await extract(F,P.pos,P.auto,job);if(!items){job.err=rdErr(job);return}
   await addWords(job,d,items,()=>+P.level,P.auto)}catch(e){job.err=String(e.message||e)}finally{job.fin=true;rmF(F)}}
-async function runBookJob(job,F,P){try{const items=await extract(F,P.pos,P.auto,job);if(!items){job.err=rdErr(job);return}
+async function runBookJob(job,F,P){try{job.scope=P.scope||'';const items=await extract(F,P.pos,P.auto,job);if(!items){job.err=rdErr(job);return}
   let L=P.L,levelOf;
   if(P.lvl==='all'){L=3;job.wlBy={1:'b',2:'o',3:'y'};job.stage="So'zlar darajasi aniqlanmoqda (AI)...";await classifyLevels(items,job);
     levelOf=(i,n,it)=>({b:1,o:2,y:3})[it&&it.dl]||Math.min(3,Math.floor(i*3/n)+1)}// Hammasi: boshlang'ich / o'rta / yuqori
@@ -947,11 +964,11 @@ async function runBookJob(job,F,P){try{const items=await extract(F,P.pos,P.auto,
 const startJob=(job,F,P)=>{job.params={F:{path:F.path,originalname:F.originalname,size:F.size},P,tries:0};saveJob(job);(P.kind==='book'?runBookJob:runImportJob)(job,F,P)};
 app.post('/api/admin/import',adm('import'),upBig.single('file'),(r,s)=>{
   const {dict_id,level=1,pos='ot'}=r.body,d=one('select * from dicts where id=?',dict_id);const F=pickFile(r);if(!d||d.deleted||!F||F.bad)return s.status(400).json({e:(F&&F.bad)||'bad'});
-  const job=newJob();s.json({job:job.id});startJob(job,F,{kind:'import',dict_id:d.id,level:+level||1,pos,auto:r.body.auto==='1',wlvl:LVL(r.body.wlvl)})});
+  const job=newJob();s.json({job:job.id});startJob(job,F,{kind:'import',scope:String(r.body.scope||'').trim().slice(0,600),dict_id:d.id,level:+level||1,pos,auto:r.body.auto==='1',wlvl:LVL(r.body.wlvl)})});
 app.post('/api/admin/book',adm('import'),upBig.single('file'),(r,s)=>{
   const b=r.body,name=(b.name||'').trim(),pos=b.pos||'ot',lvl=LVL(b.lvl),L=Math.max(1,Math.min(+b.levels||1,30));
   if(!name)return s.json({e:"Kitob nomi kelmadi"});const F=pickFile(r);if(!F||F.bad)return s.json({e:(F&&F.bad)||"Fayl serverga yetib bormadi"});
-  const job=newJob();s.json({job:job.id});startJob(job,F,{kind:'book',name,pos,lvl,L,auto:b.auto==='1'})});
+  const job=newJob();s.json({job:job.id});startJob(job,F,{kind:'book',scope:String(b.scope||'').trim().slice(0,600),name,pos,lvl,L,auto:b.auto==='1'})});
 function resumeJobs(){try{for(const r of db.prepare('select * from jobs').all()){let j;try{j=JSON.parse(r.j)}catch{continue}if(j.fin||jobs[j.id])continue;
   const pr=j.params;
   if(pr&&pr.F&&pr.P&&fs.existsSync(pr.F.path)&&(pr.tries||0)<2){pr.tries=(pr.tries||0)+1;
@@ -959,6 +976,7 @@ function resumeJobs(){try{for(const r of db.prepare('select * from jobs').all())
     (pr.P.kind==='book'?runBookJob:runImportJob)(j,{...pr.F},pr.P)}
   else{j.fin=true;j.err="Server qayta ishga tushdi va ishni davom ettirib bo'lmadi (fayl topilmadi yoki ikki marta urinildi). Shu vaqtgacha qo'shilgan so'zlar saqlangan: "+(j.added||0)+" ta. Faylni qayta yuklasangiz, takroriy so'zlar o'tkazib yuboriladi.";db.prepare('update jobs set j=? where id=?').run(JSON.stringify(j),r.id)}}}catch(e){console.error('resume',e)}}
 setTimeout(resumeJobs,1500);
+try{let n=0;for(const w of q('select id,uz from words where uz like ?','%zbekcha%')){const v=cleanUz(w.uz);if(v&&v!==w.uz){run('update words set uz=?,audio_uz=null where id=?',v,w.id);n++}}if(n)console.log("tozalangan tarjimalar:",n)}catch(e){console.error('cleanUz',e)}
 console.log('Server ishga tushdi',new Date().toISOString(),'| xotira',Math.round(process.memoryUsage().rss/1048576)+' MB');
 setInterval(()=>{const a=Object.values(jobs).filter(j=>!j.fin);if(a.length)console.log('ish davom etmoqda | xotira',Math.round(process.memoryUsage().rss/1048576)+' MB |',a.map(j=>j.stage).join(' / '))},10000).unref();
 app.get('/api/admin/status',adm('admins'),(r,s)=>s.json({key:!!AI_KEY,keyLen:(AI_KEY||'').length,provider:USE_GEMINI?'Gemini':'Claude',model:FOXM,bot:!!BOT_TOKEN,webapp:WEBAPP_URL||'',data:DATA}));
