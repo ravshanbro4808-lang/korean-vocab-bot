@@ -597,6 +597,10 @@ FAQAT JSON massiv qaytar: [{"w":"","base":"","mean":"","gram":"","tense":"","whe
     run('insert or replace into wan(h,js) values(?,?)',h,JSON.stringify(a));s.json({a})}
   catch(e){console.log('tahlil',String(e.message||e).slice(0,200));s.json({e:"Tahlil olinmadi, birozdan keyin qayta urinib ko'ring"})}});
 const VOICESYS="\nFoydalanuvchi ovozli xabar yubordi (o'zbek yoki koreys tilida). Avval u nima deganini aniq yozib ol, keyin unga javob ber. FAQAT JSON qaytar: {\"heard\":\"foydalanuvchi aytgan gap (o'z tilida)\",\"reply\":\"javobing\"}. Javob ovoz bilan o'qiladi: 1-3 qisqa gap yoz, *, #, emoji ishlatma, koreys so'zining lotincha o'qilishini qavs ichida yozma. Agar hech narsa eshitilmasa yoki faqat shovqin bo'lsa, heard ni bo'sh qoldir.";
+app.post('/api/stt',up.single('audio'),async(r,s)=>{let buf=null;try{if(r.file){buf=fs.readFileSync(r.file.path);fs.unlinkSync(r.file.path)}}catch{}
+  if(!buf||!USE_GEMINI)return s.json({e:'Ovoz qabul qilinmadi'});
+  const k=foxKey(r.u,'stt');if((foxUse[k]||0)>=(active(r.u)?600:80))return s.json({e:'Bugungi limit tugadi'});foxUse[k]=(foxUse[k]||0)+1;
+  try{const t=await geminiFile(buf,'audio/wav',"Audioda koreyscha so'z yoki gap aytilgan. FAQAT eshitilganini hangulda yoz. Hech narsa eshitilmasa, bo'sh javob qaytar.",200);s.json({t:String(t||'').trim().slice(0,100)})}catch(e){s.json({e:friendlyErr(e&&e.message||e)})}});
 app.post('/api/fox-voice',up.single('audio'),async(r,s)=>{
   let buf=null;try{if(r.file){buf=fs.readFileSync(r.file.path);fs.unlinkSync(r.file.path)}}catch{}
   if(!buf||!USE_GEMINI)return s.json({e:'bad'});
