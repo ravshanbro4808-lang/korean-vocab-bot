@@ -626,6 +626,10 @@ function cardSay(w){if(!w)return;audUnlock();const t=window._sayT=(window._sayT|
   const f=up?await Promise.race([up,new Promise(z=>setTimeout(()=>z(null),5000))]):null;if(window._sayT!==t)return;
   if(f)playSrc('/audio/'+f,null,say);else say()},200))}
 const shuf=a=>[...a].sort(()=>Math.random()-.5);
+const ordPick=a=>S.mixOn?shuf(a):[...a];
+const MIXG=['Juftlik','Xotira','Gap tuzish',"So'z yig'ish","To'g'ri / noto'g'ri"],MIXH=["O'yinlar","Yolg'iz o'ynash","Do'stlar bilan"];
+function mixGame(){const o=S.mixOn;S.mixOn=true;clearInterval(S.ti);S.again();S.mixOn=o}
+const mixT=()=>'🔀 Aralashtirish: '+(S.mixOn?'yoqilgan':"o'chiq");
 function mix(){const r=S.run;r.w=shuf(r.w);r.i=0;r.score=0;r.o=null;step()}
 const D=ms=>ms>Date.now()?new Date(ms).toLocaleDateString():'—';
 const PERM_UZ={dicts:["📚 Kitoblar va grammatika","kitob yaratish/tahrirlash/o'chirish, so'z tahrirlash, grammatika qo'shish, daraja va so'z turlari"],import:["📥 Fayl va ovoz","fayldan so'z qo'shish, ovoz yozish, avto ovoz"],tasks:["📝 Vazifalar","vazifa qo'shish va o'chirish"],payments:["💳 To'lovlar","to'lovlarni ko'rish va tasdiqlash"],trials:["🎁 Sinov muddati","sinov so'rovlarini boshqarish"],users:["👥 Foydalanuvchilar","obuna berish va bekor qilish"],plans:["🏷 Tarif rejalari","narx va tariflarni o'zgartirish"],methods:["🏦 To'lov usullari","karta va to'lov usullarini boshqarish"],admins:["🛡 Adminlar va holat","adminlarni tayinlash, AI va ovoz holatini ko'rish"]};
@@ -634,7 +638,7 @@ const has=p=>me.is_admin==2||(me.is_admin==1&&me.perms.split(',').includes(p));
 const GR=[['#3f6fc4','#2a4d94'],['#2f9a76','#1d6e53'],['#d4604b','#a8402e'],['#d49a2c','#aa7312'],['#6a5bb8','#46398a'],['#2a9bb0','#1a6f80']];
 function confetti(n=34){const e=['🎉','⭐','✨','🎊','💛','🇰🇷'];for(let i=0;i<n;i++){const s=document.createElement('span');s.className='cf';s.textContent=e[i%e.length];s.style.left=Math.random()*100+'vw';s.style.animationDelay=Math.random()*.7+'s';s.style.fontSize=18+Math.random()*18+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),3600)}}
 // ---------- navigatsiya (bitta "Orqaga" tugma)
-function head(t,bk){S.bk=bk||null;$('#hd').innerHTML=bk?`<button class=backpill onclick="${bk}">← Orqaga</button><h1 class=pt>${t}</h1>`:''}
+function head(t,bk){const mb=document.getElementById('mixb');if(mb)mb.hidden=t!=='Mashq';setTimeout(()=>{const h=document.getElementById('hd');if(MIXH.includes(t))h.insertAdjacentHTML('beforeend',`<button class=pill onclick="S.mixOn=!S.mixOn;this.textContent=mixT()">${mixT()}</button>`);else if(MIXG.includes(t)&&S.again)h.insertAdjacentHTML('beforeend','<button class=pill onclick="mixGame()">🔀 Aralashtirish</button>')});S.bk=bk||null;$('#hd').innerHTML=bk?`<button class=backpill onclick="${bk}">← Orqaga</button><h1 class=pt>${t}</h1>`:''}
 function nav(fn,...a){clearInterval(S.ti);S.hist.push([fn,a]);fn(...a)}
 function back(){clearInterval(S.ti);S.hist.pop();const h=S.hist[S.hist.length-1];h?h[0](...h[1]):home()}
 function resumeRun(){step(true)}
@@ -652,7 +656,7 @@ S.bf=S.bf||'';
 const bkOk=x=>!S.bf||x.lvl===S.bf||x.lvl==='all';
 const bkChips=d=>d.some(x=>x.lvl)?`<div class=posch>${[['','Hammasi'],['b',"Boshlang'ich"],['o',"O'rta"],['y','Yuqori']].map(c=>`<button class="b ${S.bf==c[0]?'sel':'g'}" onclick="S.bf='${c[0]}';home()">${c[1]}</button>`).join('')}</div>`:'';
 function book(x,i){const g=GR[i%GR.length];return `<div class=book style="background:linear-gradient(145deg,${g[0]},${g[1]})" onclick="${x.ok?`nav(openDict,${x.id})`:'sheet()'}"><h3>${esc(x.name)}</h3><small>${x.free?'Bepul':"Lug'at"}</small><span class=pill2>${x.ok?'✓':'🔒'} ${x.levels} daraja</span><i class=gh>${esc([...String(x.name)][0])}</i></div>`}
-async function home(){S.admOpen=null;head('');const [d,st]=await Promise.all([api('/dicts'),api('/stats')]);me=await api('/me');
+async function home(){S.admOpen=null;head('');const [d,st,mm]=await Promise.all([api('/dicts'),api('/stats'),api('/me')]);me=mm;
  const lv=Math.floor(st.learned/50)+1,pr=Math.round((st.learned%50)/50*100);
  const dock=[['📖','Grammatika','nav(gramHome)','#7b5cff,#e0508a'],['🎮',"O'yinlar",'nav(gHub)','#ff8a5c,#e0508a'],['📝','Topshiriq','nav(vTasks)','#2e8a69,#0f8a9d'],['🦊','Tulki',"nav(foxChat)",'#ffb347,#ff7a45'],['🏆','Reyting','nav(rating)','#4a3f93,#7b5cff'],['💎','Obuna','sheet()','#d48a1c,#f5c05a']];
  dock.push(['👤','Profil','nav(vProfile)','#651fff,#d500f9']);if(me.is_admin)dock.push(['⚙️','Sozlamalar','S.admOpen=null;nav(vAdmin)','#5b6577,#2c3340']);
@@ -665,7 +669,7 @@ function toggleRm(){const on=document.documentElement.classList.toggle('rm');try
 function gate(){head("Pullik bo'lim",'back()');const t=me.trial;H(`<div class=card style="display:block">`+(t=='none'||t=='rejected'?`<p>Birinchi marta kirdingizmi? 1 oy bepul sinov so'rang — admin tasdiqlaydi.</p><button class=gold onclick="askTrial()">🚀 O'rganishni boshlash</button>`:t=='pending'?'<p>⏳ So\'rovingiz admin tekshiruvida.</p>':'<p>Bepul sinov muddati tugagan.</p>')+`<br><button class="b g" onclick="sheet()">💎 Obuna sotib olish</button></div>`)}
 async function askTrial(){const r=await api('/trial',{body:{}});me.trial=r.trial;gate()}
 // ---------- kitob
-async function openDict(id,level,pos,sec){S.hist[S.hist.length-1]=[openDict,[id,level,pos,sec]];const t=await api('/tree/'+id);S.lvn[id]=t.levels||[];head(esc(t.d.name),'back()');
+async function openDict(id,level,pos,sec){S.hist[S.hist.length-1]=[openDict,[id,level,pos,sec]];const t=await api('/tree/'+id);S.lvn[id]=t.levels||[];head(esc(t.d.name),'back()');$('#hd').insertAdjacentHTML('beforeend',`<button class=pill onclick="S.mixOn=!S.mixOn;this.textContent=mixT()">${mixT()}</button>`);
  const R=t.rows,sum=f=>R.filter(f).reduce((a,r)=>a+r.n,0),tot=sum(()=>true),dm=n=>n?'':' style="opacity:.4"';
  const M=[['cards','🃏 Kartochka'],['test','❓ Test'],['listen','🎧 Eshitish'],['speak','🎤 Gapirish'],['chat','💬 Suhbat'],['list',"📖 Ro'yxat"]];
  const chosen=level!==undefined||pos!==undefined,L=+level||0,P=pos||'',SC=+sec||0,inL=r=>!L||r.level==L,inP=r=>!P||r.pos==P;
@@ -682,7 +686,7 @@ function posAll(R){const cnt={};R.forEach(r=>cnt[r.pos]=(cnt[r.pos]||0)+r.n);con
 // ---------- kartochkalar: ikki bo'lim
 function cardChoose(){head('Kartochkalar','leave()');const n=S.cw.length;
  H(`${mas("Kartochka turini tanlang!")}<div class=tiles style="grid-template-columns:1fr"><div class=tile style="background:linear-gradient(145deg,#4a78d4,#2b9a8a);padding-right:96px;min-height:110px" onclick="runCards('rect')"><em>▭</em><b>Oddiy kartochkalar</b><small>${n} ta so'z · to'rtburchak</small></div><div class=tile style="background:linear-gradient(145deg,#e0508a,#ff9f43);padding-right:96px;min-height:110px" onclick="runCards('shapes')"><em style="font-size:30px;right:10px">🌙🌸</em><b>Har xil shakldagi kartochkalar</b><small>oy, gul, doira, oval, yurak...</small></div></div>`)}
-function runCards(kind){if(!S.hist.length||S.hist[S.hist.length-1][0]!==resumeRun)S.hist.push([resumeRun,[]]);S.run={mode:'cards',shape:kind,w:[...S.cw],i:0,score:0};step()}
+function runCards(kind){if(!S.hist.length||S.hist[S.hist.length-1][0]!==resumeRun)S.hist.push([resumeRun,[]]);S.run={mode:'cards',shape:kind,w:S.mixOn?shuf(S.cw):[...S.cw],i:0,score:0};step()}
 const CPAL=[['#ff6b6b','#ee5a9b'],['#ff9f43','#f6c23e'],['#2ed573','#1abc9c'],['#1e90ff','#48dbfb'],['#a55eea','#6c5ce7'],['#fd79a8','#e17055'],['#00b894','#0984e3'],['#e84393','#fdcb6e'],['#6c5ce7','#00cec9'],['#ff7675','#fdcb6e']];
 const BURSTPTS='50% 0%,61.8% 6.1%,75% 6.7%,82.2% 17.8%,93.3% 25%,93.9% 38.2%,100% 50%,93.9% 61.8%,93.3% 75%,82.2% 82.2%,75% 93.3%,61.8% 93.9%,50% 100%,38.2% 93.9%,25% 93.3%,17.8% 82.2%,6.7% 75%,6.1% 61.8%,0% 50%,6.1% 38.2%,6.7% 25%,17.8% 17.8%,25% 6.7%,38.2% 6.1%';
 const SH=(()=>{const st='fill="FILL" stroke="#ffffff99" stroke-width="1.4"';
@@ -741,8 +745,8 @@ async function wrEx(id){const box=$('#wre'+id);if(!box)return;if(box.innerHTML){
   if(!S.exc[id]){try{const a=await api('/wex/'+id);S.exc[id]=Array.isArray(a)?a:[]}catch{S.exc[id]=[]}}
   const a=S.exc[id];
   box.innerHTML=a.length?`<div class=exh>💬 Misol gaplar</div>`+a.map(e=>`<div class=exr><div class=exk>${esc(e.ko)}</div><div class=exu>${esc(e.uz)}</div><div class=exbt><button class=pill onclick="sayKoUz(${jq(e.ko)},${jq(e.uz)},this)">🔊 Eshitish</button>${me&&me.is_admin?`<button class=pill onclick="newEx(${id},${jq(e.ko)},this)">🔄 Boshqa gap</button>`:''}</div></div>`).join(''):`<div class=exh>Misol gap topilmadi</div>`}
-async function wordsView(id,pf){head("Barcha so'zlar",'back()');const [w,t]=await Promise.all([api('/words?dict='+id),api('/tree/'+id)]);S.lvn[id]=t.levels||[];S.wvd=id;w.forEach(x=>WD[x.id]=x);
- const all=w,cnt={};all.forEach(x=>cnt[x.pos]=(cnt[x.pos]||0)+1);const list=pf?all.filter(x=>x.pos==pf):all;const g={};list.forEach(x=>{const k=x.level+'|'+x.pos+'|'+x.section;(g[k]=g[k]||[]).push(x)});
+async function wordsView(id,pf){head("Barcha so'zlar",'back()');$('#hd').insertAdjacentHTML('beforeend',`<button class=pill onclick="S.mixOn=!S.mixOn;wordsView(${id},'${pf||''}')">${mixT()}</button>`);const [w,t]=await Promise.all([api('/words?dict='+id),api('/tree/'+id)]);S.lvn[id]=t.levels||[];S.wvd=id;w.forEach(x=>WD[x.id]=x);
+ const all=w,cnt={};all.forEach(x=>cnt[x.pos]=(cnt[x.pos]||0)+1);let list=pf?all.filter(x=>x.pos==pf):all;if(S.mixOn)list=shuf(list);const g={};list.forEach(x=>{const k=x.level+'|'+x.pos+'|'+x.section;(g[k]=g[k]||[]).push(x)});
  const keys=posAll(t.rows);
  const chips=`<div class=posch><button class="b ${pf?'g':''}" onclick="wordsView(${id},'')">Barchasi (${all.length})</button>${keys.map(p=>`<button class="b ${pf==p.key?'':'g'}"${cnt[p.key]?'':' style="opacity:.4"'} onclick="wordsView(${id},'${esc(p.key)}')">${esc(p.name)} (${cnt[p.key]||0})</button>`).join('')}</div>`;
  H(`<div class=s>SO'Z TURKUMI BO'YICHA FILTR</div>${chips}`+(Object.keys(g).sort((a,b)=>{const A=a.split('|'),B=b.split('|');return A[0]-B[0]||A[1].localeCompare(B[1])||A[2]-B[2]}).map(k=>{const [l,p,s]=k.split('|');return `<details class=grp ${pf?'open':''}><summary>${esc(lname(id,+l))} · ${esc(POS[p]||p)} · ${s}-bo'lim <b>${g[k].length}</b></summary>${g[k].map(wrow).join('')}</details>`}).join('')||'<p class=s>So\'z yo\'q</p>')+
@@ -754,7 +758,7 @@ async function start(mode,dict,level,pos,sec){const p=new URLSearchParams({dict,
 function run(mode,w){if(!w.length)return alert("Tanlangan bo'limda so'z topilmadi. «Butun kitob bo'yicha» tugmalarini sinab ko'ring yoki boshqa daraja/turni tanlang.");
  if(mode=='cards'&&!S.cardGo){S.cw=w;return cardChoose()}S.cardGo=0;
  if(!S.hist.length||S.hist[S.hist.length-1][0]!==resumeRun)S.hist.push([resumeRun,[]]);
- S.run={mode,w:[...w],i:0,score:0};if(mode=='life')S.run.lives=3;
+ S.run={mode,w:S.mixOn?shuf(w):[...w],i:0,score:0};if(mode=='life')S.run.lives=3;
  if(mode=='speed'){S.run.deadline=Date.now()+60000;S.ti=setInterval(()=>{const t=Math.max(0,Math.ceil((S.run.deadline-Date.now())/1000)),e=$('#tm');if(e)e.textContent='⏱ '+t;if(t<=0){clearInterval(S.ti);S.run.i=S.run.w.length;step()}},500)}step()}
 // ---------- mashq dvigateli
 const cur=()=>S.run.w[S.run.i];
@@ -766,7 +770,7 @@ async function mark(id,on){const x=S.run.w.find(w=>w.id==id);await api('/learned
 function opts(w){const o=shuf(S.run.w.filter(x=>x.id!=w.id)).slice(0,3).map(x=>x.uz);return shuf([w.uz,...o])}
 function ask1(){const w=cur();nav(foxChat,[w],`«${w.ko}» (${w.uz}) so'zini tushuntir va misol keltir.`)}
 const foxBtn='<button class="pill fx" onclick="ask1()">🦊 Tulkidan so\'ra</button>';
-function step(keep){const r=S.run;head('Mashq','leave()');$('#hd').insertAdjacentHTML('beforeend','<button class=pill onclick="mix()">🔀 Aralashtirish</button>');r.ans=null;if(r.mode=='speed'&&r.i>=r.w.length&&Date.now()<r.deadline){r.i=0}
+function step(keep){const r=S.run;head('Mashq','leave()');r.ans=null;if(r.mode=='speed'&&r.i>=r.w.length&&Date.now()<r.deadline){r.i=0}
  const w=r.w[r.i];
  if(r.mode=='list')return H(r.w.map(x=>`<div class=card><div><b>${esc(x.ko)}</b><br><small>${esc(x.uz)}</small>${frm(x)}</div><button class=pill onclick="playWord(S.run.w.find(z=>z.id==${x.id}))">🔊</button>${lrn(x)}</div>`).join(''));
  if(!w||(r.mode=='life'&&r.lives<=0)){clearInterval(S.ti);if(!r.sent){r.sent=1;api('/score',{body:{points:r.score}}).catch(()=>{});confetti()}return H(`${mas("Zo'r natija! 🎉")}<div class=sticker>🏆 ${r.score}${r.mode=='speed'?' ball':' / '+r.w.length}</div><button class=nxt onclick="leave()">Davom etish ➜</button>`)}
@@ -824,16 +828,16 @@ async function soloRun(key,dict,level){
  if(['particle','verb','noun'].includes(key)){const a=await api('/grammar?type='+key+'&n=8');return run('gram',a.map((g,i)=>({id:-i-1,ko:g.q,uz:g.a,opts:g.o,h:g.h,g:1})))}
  if(key=='sent')return buildStart(await api('/grammar?type=sent&n=8'),'word');
  const w=await api(`/words?dict=${dict}${level?'&level='+level:''}`);if(w.length<4)return alert("Kamida 4 ta so'z kerak");
- const f={match:()=>matchStart(w),mem:()=>w.length<6?alert("Kamida 6 ta so'z kerak"):memStart(w),build:()=>buildStart(w,'syl'),tf:()=>tfStart(w),speak5:()=>run('speak',w.slice(0,5))}[key];f?f():run(key,w)}
+ const f={match:()=>matchStart(w),mem:()=>w.length<6?alert("Kamida 6 ta so'z kerak"):memStart(w),build:()=>buildStart(w,'syl'),tf:()=>tfStart(w),speak5:()=>run('speak',w.slice(0,5))}[key];S.again=f||(()=>run(key,w));S.again()}
 // Juftlik
-function matchStart(w){const p=shuf(w).slice(0,6);S.m={p,ko:shuf(p),uz:shuf(p),sel:null,done:new Set(),miss:0};matchV()}
+function matchStart(w){const p=ordPick(w).slice(0,6);S.m={p,ko:shuf(p),uz:shuf(p),sel:null,done:new Set(),miss:0};matchV()}
 function matchV(){const m=S.m;head('Juftlik','leave()');const bt=(x,s,t)=>`<button class="opt2 ${m.done.has(x.id)?'ok':''}" ${s&&m.sel==x.id?'style="border-color:#f5a623"':''} onclick="mpick(${x.id},'${s?'k':'u'}')">${esc(t)}</button>`;
  H(`<div class=s>Avval koreyscha so'zni, so'ng tarjimasini bosing</div><div class=tiles><div>${m.ko.map(x=>bt(x,1,x.ko)).join('')}</div><div>${m.uz.map(x=>bt(x,0,x.uz)).join('')}</div></div>`)}
 function mpick(id,s){const m=S.m;if(m.done.has(id))return;if(s=='k'){m.sel=id;return matchV()}if(m.sel==null)return;
  if(m.sel==id)m.done.add(id);else m.miss++;m.sel=null;
  if(m.done.size==m.p.length){const pts=Math.max(1,m.p.length-m.miss);api('/score',{body:{points:pts}}).catch(()=>{});confetti();H(`${mas('Zo\'r! 🎉')}<div class=sticker>+${pts} ball<small>Xatolar: ${m.miss}</small></div><button class=nxt onclick="leave()">Davom etish ➜</button>`)}else matchV()}
 // Xotira
-function memStart(w){const p=shuf(w).slice(0,6);S.mem={cards:shuf([...p.map(x=>({id:x.id,k:'k',t:x.ko})),...p.map(x=>({id:x.id,k:'u',t:x.uz}))]),open:[],done:new Set(),moves:0,lock:0};memV()}
+function memStart(w){const p=ordPick(w).slice(0,6);S.mem={cards:shuf([...p.map(x=>({id:x.id,k:'k',t:x.ko})),...p.map(x=>({id:x.id,k:'u',t:x.uz}))]),open:[],done:new Set(),moves:0,lock:0};memV()}
 function memV(){const m=S.mem;head('Xotira','leave()');H(`<div class=sp2><b>🧠 Xotira</b><span>Yurishlar: ${m.moves}</span></div><div class=memg>${m.cards.map((c,i)=>{const on=m.open.includes(i)||m.done.has(c.id);return `<div class="mc ${on?'on':''} ${m.done.has(c.id)?'ok':''}" onclick="memTap(${i})"><div><span class=mf>❓</span><span class=mb>${esc(c.t)}</span></div></div>`}).join('')}</div>`)}
 function memTap(i){const m=S.mem,c=m.cards[i];if(m.lock||m.done.has(c.id)||m.open.includes(i))return;m.open.push(i);memV();
  if(m.open.length==2){m.moves++;const [a,b]=m.open.map(x=>m.cards[x]);
@@ -842,7 +846,7 @@ function memTap(i){const m=S.mem,c=m.cards[i];if(m.lock||m.done.has(c.id)||m.ope
 function memEnd(){const m=S.mem,pts=Math.max(3,16-m.moves);api('/score',{body:{points:pts}}).catch(()=>{});confetti();H(`${mas("Zo'r xotira! 🧠")}<div class=sticker>🏆 +${pts}<small>${m.moves} yurishda</small></div><button class=nxt onclick="leave()">Davom etish ➜</button>`)}
 // So'z yig'ish / Gap tuzish
 const units=(w,u)=>u=='word'?w.ko.split(/\s+/):[...w.ko.replace(/\s/g,'')];
-function buildStart(w,u){const p=shuf(w.filter(x=>{const n=units(x,u).length;return u=='word'?n>=3:n>=2&&n<=6})).slice(0,8);if(p.length<3)return alert("Bu so'zlar o'yin uchun mos emas");S.bg={w:p,u,i:0,score:0,ans:[],tiles:null,wrong:0};buildV()}
+function buildStart(w,u){const p=ordPick(w.filter(x=>{const n=units(x,u).length;return u=='word'?n>=3:n>=2&&n<=6})).slice(0,8);if(p.length<3)return alert("Bu so'zlar o'yin uchun mos emas");S.bg={w:p,u,i:0,score:0,ans:[],tiles:null,wrong:0};buildV()}
 function buildV(){const g=S.bg,w=g.w[g.i];head(g.u=='word'?'Gap tuzish':"So'z yig'ish",'leave()');if(!w)return buildEnd();
  const L=units(w,g.u);if(!g.tiles)g.tiles=shuf(L.map(c=>({c})));
  H(`<div class=pb><i style="width:${Math.round(g.i/g.w.length*100)}%"></i></div>${mas(g.u=='word'?"Bo'laklarni to'g'ri tartibda terib, gap tuz!":"Bo'g'inlarni to'g'ri tartibda terib, so'z yig'!")}<div class=sticker style="font-size:26px">${esc(w.uz)}</div>
@@ -856,7 +860,7 @@ function buildTap(ti){const g=S.bg,t=g.tiles[ti];if(g.ans.includes(t))return;g.a
 function buildEnd(){const g=S.bg,pts=g.score*2;api('/score',{body:{points:pts}}).catch(()=>{});confetti();H(`${mas('Barakalla! 🎉')}<div class=sticker>🏆 ${g.score} / ${g.w.length}<small>+${pts} ball</small></div><button class=nxt onclick="leave()">Davom etish ➜</button>`)}
 // To'g'ri / noto'g'ri
 function tfStart(w){S.tf={w,score:0,end:Date.now()+40000};clearInterval(S.ti);S.ti=setInterval(()=>{const t=Math.ceil((S.tf.end-Date.now())/1000),e=$('#tft');if(e)e.textContent='⏱ '+Math.max(0,t);if(t<=0){clearInterval(S.ti);tfEnd()}},500);tfNext()}
-function tfNext(){const t=S.tf;head("To'g'ri / noto'g'ri",'leave()');const x=t.w[Math.floor(Math.random()*t.w.length)],ok=Math.random()<.5;let u=x.uz;if(!ok){const o=t.w.filter(y=>y.id!=x.id);u=o[Math.floor(Math.random()*o.length)].uz}t.cur=ok;
+function tfNext(){const t=S.tf;head("To'g'ri / noto'g'ri",'leave()');t.i=t.i||0;const x=S.mixOn?t.w[Math.floor(Math.random()*t.w.length)]:t.w[t.i++%t.w.length],ok=Math.random()<.5;let u=x.uz;if(!ok){const o=t.w.filter(y=>y.id!=x.id);u=o[Math.floor(Math.random()*o.length)].uz}t.cur=ok;
  H(`<div class=sp2><b id=tft>⏱ ${Math.max(0,Math.ceil((t.end-Date.now())/1000))}</b><span>⭐ ${t.score}</span></div><div class=sticker>${esc(x.ko)}<small style="font-size:24px;margin-top:10px">= ${esc(u)} ?</small></div><div class=row><button class="tfb no2" onclick="tfAns(false)">❌</button><button class="tfb ok2" onclick="tfAns(true)">✅</button></div>`)}
 function tfAns(v){const t=S.tf;if(v===t.cur)t.score++;tfNext()}
 function tfEnd(){const t=S.tf;api('/score',{body:{points:t.score}}).catch(()=>{});confetti();H(`${mas('Vaqt tugadi! ⏱')}<div class=sticker>⭐ ${t.score}<small>to'g'ri javob</small></div><button class=nxt onclick="leave()">Davom etish ➜</button>`)}
@@ -1450,4 +1454,27 @@ html body :is(button,.opt2,.b,.nxt,.big2,.pill,.lrn,.gold,.cb,.bkb,.chp,.lv,.sen
 html body :is(textarea,.dk,.dk i):not(#_):not(#_):not(#_):not(#_):not(#_){border-radius:24px!important}
 </style>
 <style>html body main :is(.card,.hero,.hero2,.sticker,.tile,.book,.gl):not(#_):not(#_):not(#_):not(#_):not(#_){transform:none!important;translate:none!important;rotate:none!important;scale:none!important;animation:none!important}</style>
+<button id=mixb hidden onclick="mix()">🔀 Aralashtirish</button><button id=gear aria-label="Sozlama" onclick="themeBox()">⚙️</button>
+<style id="theme">
+#gear,#mixb{position:fixed;z-index:40;border:1px solid var(--bd);background:var(--c);color:var(--fg);border-radius:999px;font:600 14px system-ui}
+#gear{top:calc(8px + env(safe-area-inset-top,0px));right:10px;width:42px;height:42px;font-size:20px}
+#mixb{right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:12px 18px}#mixb[hidden]{display:none}
+#hd{padding-right:60px}#hd:empty+main{padding-top:56px!important}
+#tbox{position:fixed;inset:0;z-index:60;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
+#tbox>div{background:var(--c);color:var(--fg);border-radius:28px;padding:20px;width:100%;max-width:320px;display:grid;gap:10px}
+#tbox button{padding:14px;border-radius:999px;border:2px solid var(--bd);background:none;color:inherit;font:600 16px system-ui}#tbox button.on{border-color:#5670f0;background:#5670f033}
+html[data-th=light]:root:root:root{--bg:#eef1fb;--fg:#17203a;--c:#fff;--bd:#d4daf0;--mu:#5b6685;--edge:#c5cce4;color-scheme:light}
+html[data-th=light] body{background:var(--bg)!important;color:var(--fg)}
+html[data-th=light] body :is(.card,.dock,input,select,textarea):not(#_):not(#_):not(#_):not(#_):not(#_){background:#fff!important;color:#17203a!important}
+html[data-th=light] .dock .dk:not(#_){color:#46527a}
+/* tezlik */
+*,*::before,*::after{animation-iteration-count:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body{background-attachment:scroll!important}
+</style>
+<script>(()=>{const get=()=>{try{return localStorage.th||'dark'}catch{return 'dark'}},mq=matchMedia('(prefers-color-scheme:dark)'),M=[];
+for(const sh of document.styleSheets){try{for(const r of sh.cssRules)if(r.media&&/prefers-color-scheme:\s*dark/.test(r.media.mediaText))M.push(r)}catch{}}
+const apply=()=>{const p=get(),d=p==='dark'||(p==='system'&&(window.Telegram?.WebApp?.initData?Telegram.WebApp.colorScheme==='dark':mq.matches));document.documentElement.dataset.th=d?'dark':'light';for(const r of M)r.media.mediaText=d?'all':'not all'};
+mq.addEventListener('change',apply);window.Telegram?.WebApp?.onEvent?.('themeChanged',apply);apply();
+window.themeBox=()=>{const o=document.createElement('div');o.id='tbox';o.innerHTML='<div><b>Rejimni o\'zgartirish</b>'+[['dark','🌙 Tungi'],['light','☀️ Kunduzgi'],['system','📱 Sozlamaga mos']].map(x=>`<button data-t="${x[0]}" class="${get()===x[0]?'on':''}">${x[1]}</button>`).join('')+'</div>';
+o.onclick=e=>{const t=e.target.dataset.t;if(t){try{localStorage.th=t}catch{}apply()}if(t||e.target===o)o.remove()};document.body.appendChild(o)}})();</script>
 </body></html>

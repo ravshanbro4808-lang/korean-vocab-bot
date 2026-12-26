@@ -52,7 +52,7 @@ const can=(u,d)=>active(u)||(!PAID_ONLY&&d.free)||!!one('select 1 from access wh
 const has=(u,p)=>u.is_admin==2||(u.is_admin==1&&u.perms.split(',').includes(p));
 const wk=()=>Math.floor(Date.now()/(7*DAY));
 const addScore=(id,name,p)=>{if(p>0)run('insert into scores(user_id,name,week,pts) values(?,?,?,?) on conflict(user_id,week) do update set pts=pts+excluded.pts',id,name,wk(),p)};
-const app=express();app.use(express.json());app.get('/',(r,s)=>s.sendFile(__dirname+'/index.html'));app.use('/shots',express.static(DATA+'/uploads'));app.use('/audio',express.static(DATA+'/audio'));
+const app=express();app.use(express.json());const PAGE=require('fs').readFileSync(__dirname+'/index.html'),PAGEZ=require('zlib').gzipSync(PAGE);app.get('/',(r,s)=>{s.set({'content-type':'text/html; charset=utf-8','cache-control':'no-cache',vary:'accept-encoding'});if(r.acceptsEncodings('gzip')){s.set('content-encoding','gzip');return s.send(PAGEZ)}s.send(PAGE)});app.use('/shots',express.static(DATA+'/uploads'));app.use('/audio',express.static(DATA+'/audio'));
 const up=multer({dest:DATA+'/uploads/',limits:{fileSize:25*1024*1024}}),upBig=multer({dest:DATA+'/uploads/',limits:{fileSize:2*1024*1024*1024}}),gc=GOOGLE_CLIENT_ID&&new OAuth2Client(GOOGLE_CLIENT_ID);
 app.get('/config',(r,s)=>s.json({google:GOOGLE_CLIENT_ID||null,dev:!!DEV,bot:BOT_USERNAME,fox:!!AI_KEY,voice:USE_GEMINI}));
 app.post('/auth/google',async(r,s)=>{try{const t=await gc.verifyIdToken({idToken:r.body.credential,audience:GOOGLE_CLIENT_ID}),p=t.getPayload();
@@ -327,17 +327,19 @@ const GRM=[
 
 db.exec(`create table if not exists wex(id integer primary key autoincrement,word_id int,ko text,uz text);create index if not exists wex_w on wex(word_id);
 create table if not exists gex(id integer primary key autoincrement,gid int,ko text,uz text);create index if not exists gex_g on gex(gid);`);
+const badKo=t=>/[\u3040-\u30ff\u3400-\u9fff]/.test(String(t||''));
 function parseEx(t){const out=[];t=String(t||'');let a=[];try{a=JSON.parse(t.match(/\[[\s\S]*\]/)[0])}catch{for(const m of t.match(/\{[^{}]*\}/g)||[])try{a.push(JSON.parse(m))}catch{}}
-  for(const o of a)if(o&&/[가-힣]/.test(o.ko||'')&&o.uz)out.push({ko:String(o.ko).trim().slice(0,160),uz:String(o.uz).trim().slice(0,200)});return out.slice(0,5)}
+  for(const o of a)if(o&&/[가-힣]/.test(o.ko||'')&&!badKo(o.ko)&&o.uz)out.push({ko:String(o.ko).trim().slice(0,160),uz:String(o.uz).trim().slice(0,200)});return out.slice(0,5)}
 // So'z kartochkasi uchun misol gaplar (bir marta AI yozadi, keyin bazadan beriladi)
 const exKey=t=>String(t||'').replace(/[^가-힣0-9]/g,'');
 const wexList=id=>{const seen=new Set();return q('select ko,uz from wex where word_id=? order by rowid',id).filter(e=>!seen.has(exKey(e.ko))&&seen.add(exKey(e.ko))).slice(0,12)};
 async function wexMake(id,n){const w=one('select ko,uz from words where id=?',id);if(!w||!AI_KEY)return;
-  const used=q('select ko from wex where word_id=? union select ko from wex_old where word_id=?',id,id).map(x=>x.ko),have=new Set(used.map(exKey));
+  const used=q('select ko from wex where word_id=? union select ko from wex_old where word_id=?',id,id).map(x=>x.ko),have=new Set(q('select ko from wex union select ko from wex_old').map(x=>exKey(x.ko)));
   for(let a=0;a<3&&n>0;a++){const t=await callClaude([{role:'user',content:`Koreyscha so'z: «${w.ko}» (o'zbekcha: ${w.uz}). Shu so'z bilan TOPIK 1-2 darajasidagi ${n} ta yangi, oddiy koreys gapi yoz, o'zbekcha tarjimasi bilan. Quyidagi gaplarni va ularga o'xshashini YOZMA, boshqa vaziyat tanla:\n${used.slice(-40).join('\n')}\nFAQAT JSON: [{"ko":"...","uz":"..."}]`}],"Sen koreys tili o'qituvchisisan. Faqat JSON massiv qaytarasan.",600);
     for(const e of parseEx(t)){const k=exKey(e.ko);if(n>0&&k&&!have.has(k)){have.add(k);used.push(e.ko);run('insert into wex(word_id,ko,uz) values(?,?,?)',id,e.ko,e.uz);n--}}}}
+const wexBusy=new Map();
 app.get('/api/wex/:id',async(r,s)=>{const id=+r.params.id;if(!id||id<1)return s.json([]);
-  const a=wexList(id);if(a.length<3){try{await wexMake(id,3-a.length)}catch(e){console.log('wex',e.message)}}
+  const a=wexList(id);if(a.length<3){try{let p=wexBusy.get(id);if(!p){p=wexMake(id,3-a.length).finally(()=>wexBusy.delete(id));wexBusy.set(id,p)}await p}catch(e){console.log('wex',e.message)}}
   s.json(wexList(id))});
 app.post('/api/wex/:id/replace',adm('import'),async(r,s)=>{const id=+r.params.id,ko=String(r.body.ko||'');
   if(!one('select 1 from wex where word_id=? and ko=?',id,ko))return s.json({e:'Gap topilmadi'});
@@ -356,7 +358,7 @@ app.post('/api/gram/more',gramGate,async(r,s)=>{const i=+r.body.id,g=gramById(i)
   if(!AI_KEY)return s.json({e:"Sun'iy intellekt ulanmagan",ex:[]});
   try{const have=g[5].concat(q('select ko,uz from gex where gid=?',i).map(x=>[x.ko,x.uz])).map(x=>x[0]).join(' | ');
     const t=await callClaude([{role:'user',content:`Koreys grammatikasi: «${g[0]}» — ${g[3]}. Qachon ishlatiladi: ${g[4]}\nShu grammatikani ishlatgan 3 ta YANGI, turli vaziyatdagi oddiy gap yoz (bular bo'lmasin: ${have}). Grammatik qismni {figurali qavs} ichiga ol. Tarjima o'zbekcha. FAQAT JSON: [{"ko":"...{...}...","uz":"..."}]`}],"Sen koreys tili o'qituvchisisan. Faqat JSON massiv qaytarasan.",700);
-    const n=parseEx(t).filter(e=>/\{.+\}/.test(e.ko));for(const e of n)run('insert into gex(gid,ko,uz) values(?,?,?)',i,e.ko,e.uz);
+    const gk=new Set(have.split(' | ').map(exKey)),n=parseEx(t).filter(e=>/\{.+\}/.test(e.ko)&&!gk.has(exKey(e.ko))&&gk.add(exKey(e.ko)));for(const e of n)run('insert into gex(gid,ko,uz) values(?,?,?)',i,e.ko,e.uz);
     s.json({ex:n.map(e=>[e.ko,e.uz])})}catch(e){s.json({e:'AI xatosi',ex:[]})}});
 // ===== Admin: yangi grammatika qo'shish (bo'lim, nomi, ma'nosi, qayerda ishlatilishi; misol gaplarni AI yozadi) =====
 app.get('/api/admin/gram',adm('dicts'),(r,s)=>{const cg=customGram();
@@ -1110,4 +1112,8 @@ if(BOT_TOKEN){bot=new Telegraf(BOT_TOKEN);
   bot.launch().catch(console.error);
   bot.telegram.setChatMenuButton({menuButton:{type:'web_app',text:'Ochish',web_app:{url:WEBAPP_URL}}}).catch(()=>{})}
 
+try{const seen=new Set();let n=0;for(const e of q('select rowid r,word_id,ko from wex order by rowid')){const k=exKey(e.ko);if(badKo(e.ko)||seen.has(k)){run('insert into wex_old values(?,?)',e.word_id,e.ko);run('delete from wex where rowid=?',e.r);n++}else seen.add(k)}
+  for(const t of ['gex'])for(const e of q('select rowid r,ko from '+t))if(badKo(e.ko))run('delete from '+t+' where rowid=?',e.r);
+  for(const w of q("select id,ex from words where ex is not null and ex!=''"))if(badKo(w.ex))run("update words set ex='',exuz='' where id=?",w.id);
+  console.log('misol gaplar tozalandi:',n)}catch(e){console.error('ex-clean',e.message)}
 server.listen(PORT,()=>console.log('http://localhost:'+PORT));
