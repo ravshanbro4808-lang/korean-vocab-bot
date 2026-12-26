@@ -52,7 +52,7 @@ const can=(u,d)=>active(u)||(!PAID_ONLY&&d.free)||!!one('select 1 from access wh
 const has=(u,p)=>u.is_admin==2||(u.is_admin==1&&u.perms.split(',').includes(p));
 const wk=()=>Math.floor(Date.now()/(7*DAY));
 const addScore=(id,name,p)=>{if(p>0)run('insert into scores(user_id,name,week,pts) values(?,?,?,?) on conflict(user_id,week) do update set pts=pts+excluded.pts',id,name,wk(),p)};
-const app=express();app.use(express.json());app.get('/',(r,s)=>s.sendFile(__dirname+'/index.html'));app.use('/shots',express.static(DATA+'/uploads'));app.use('/audio',express.static(DATA+'/audio'));
+const app=express();app.use(express.json());app.get('/',(r,s)=>s.sendFile(__dirname+'/index.html'));app.use('/stickers',express.static(__dirname+'/stickers',{maxAge:'30d'}));app.use('/shots',express.static(DATA+'/uploads'));app.use('/audio',express.static(DATA+'/audio'));
 const up=multer({dest:DATA+'/uploads/',limits:{fileSize:25*1024*1024}}),upBig=multer({dest:DATA+'/uploads/',limits:{fileSize:2*1024*1024*1024}}),gc=GOOGLE_CLIENT_ID&&new OAuth2Client(GOOGLE_CLIENT_ID);
 app.get('/config',(r,s)=>s.json({google:GOOGLE_CLIENT_ID||null,dev:!!DEV,bot:BOT_USERNAME,fox:!!AI_KEY,voice:USE_GEMINI}));
 app.post('/auth/google',async(r,s)=>{try{const t=await gc.verifyIdToken({idToken:r.body.credential,audience:GOOGLE_CLIENT_ID}),p=t.getPayload();
@@ -968,7 +968,7 @@ app.post('/api/admin/import',adm('import'),upBig.single('file'),(r,s)=>{
 app.post('/api/admin/book',adm('import'),upBig.single('file'),(r,s)=>{
   const b=r.body,name=(b.name||'').trim(),pos=b.pos||'ot',lvl=LVL(b.lvl),L=Math.max(1,Math.min(+b.levels||1,30));
   if(!name)return s.json({e:"Kitob nomi kelmadi"});const F=pickFile(r);if(!F||F.bad)return s.json({e:(F&&F.bad)||"Fayl serverga yetib bormadi"});
-  const job=newJob();s.json({job:job.id});startJob(job,F,{kind:'book',scope:String(b.scope||'').trim().slice(0,600),name,pos,lvl,L,auto:b.auto==='1'})});
+  const job=newJob();if(+b.dict_id)job.dict_id=+b.dict_id;s.json({job:job.id});startJob(job,F,{kind:'book',scope:String(b.scope||'').trim().slice(0,600),name,pos,lvl,L,auto:b.auto==='1'})});
 function resumeJobs(){try{for(const r of db.prepare('select * from jobs').all()){let j;try{j=JSON.parse(r.j)}catch{continue}if(j.fin||jobs[j.id])continue;
   const pr=j.params;
   if(pr&&pr.F&&pr.P&&fs.existsSync(pr.F.path)&&(pr.tries||0)<2){pr.tries=(pr.tries||0)+1;
