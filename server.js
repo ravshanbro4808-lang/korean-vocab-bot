@@ -1086,7 +1086,20 @@ app.post('/api/admin/pay/:id',adm('payments'),(r,s)=>{const p=one('select * from
 app.use((err,req,res,next)=>{res.status(200).json({e:err&&err.code==='LIMIT_FILE_SIZE'?"Fayl juda katta":String((err&&err.message)||err)})});
 const server=http.createServer(app),io=new Server(server),rooms={};
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const GQ=['gmean','gwhich','gfill','gtf','glisten'],TF=["To'g'ri","Noto'g'ri"];
+function gramQs(mode,n){const all=GRM.map((g,i)=>({id:i,g})).concat(customGram()).map(x=>({p:x.g[0],m:x.g[3],e:(x.g[5]||[]).concat(q('select ko,uz from gex where gid=?',x.id).map(e=>[e.ko,e.uz])).filter(e=>/\{.+?\}/.test(e[0]))}));
+  const three=(v,list)=>shuffle([v,...shuffle([...new Set(list)].filter(y=>y!==v)).slice(0,3)]),P=all.map(a=>a.p),M=all.map(a=>a.m),out=[];
+  for(const g of shuffle(all)){if(out.length>=n)break;
+    if(mode==='gmean'){out.push({kind:'g',p:g.p,opts:three(g.m,M),ans:g.m});continue}
+    if(mode==='gtf'){const m=Math.random()<.5?g.m:shuffle(M.filter(y=>y!==g.m))[0];out.push({kind:'g',p:g.p+' = '+m,opts:TF,ans:TF[m===g.m?0:1]});continue}
+    if(!g.e.length)continue;const [ko]=shuffle(g.e)[0],part=ko.match(/\{(.+?)\}/)[1],plain=ko.replace(/[{}]/g,'');
+    if(mode==='gfill'){const other=all.flatMap(a=>a.e.map(e=>e[0].match(/\{(.+?)\}/)[1]));out.push({kind:'g',p:ko.replace(/\{.+?\}/,'＿＿＿').replace(/[{}]/g,''),opts:three(part,other),ans:part})}
+    else out.push({kind:mode==='glisten'?'listen':'g',p:plain,opts:three(g.p,P),ans:g.p})}
+  return out}
 function buildQs(mode,w,n){
+  if(GQ.includes(mode))return gramQs(mode,n);
+  if(mode==='wtf')return shuffle(w).slice(0,n).map(x=>{const o=shuffle(w.filter(y=>y.uz!==x.uz))[0],yes=!o||Math.random()<.5;return{kind:'g',p:x.ko+' = '+(yes?x.uz:o.uz),opts:TF,ans:TF[yes?0:1]}});
+  if(mode==='rev')return shuffle(w).slice(0,n).map(x=>({kind:'g',p:x.uz,opts:shuffle([x.ko,...shuffle(w.filter(y=>y.ko!==x.ko)).slice(0,3).map(y=>y.ko)]),ans:x.ko}));
   if(GRAM[mode])return shuffle(GRAM[mode]).slice(0,n).map(g=>({kind:'g',p:g.q,h:g.h,opts:shuffle(g.o),ans:g.a}));
   return shuffle(w).slice(0,n).map(x=>({kind:mode,p:x.ko,audio:x.audio||'',opts:shuffle([x.uz,...shuffle(w.filter(y=>y.id!==x.id)).slice(0,3).map(y=>y.uz)]),ans:x.uz}))}
 const roomView=r=>({code:r.code,host:r.host,meta:r.meta,players:Object.entries(r.players).map(([id,p])=>({id:+id,name:p.name,score:p.score,i:p.i,done:p.done}))});
@@ -1096,17 +1109,18 @@ function endRoom(r){if(r.over)return;r.over=true;clearTimeout(r.timer);
   io.to(r.code).emit('end',{players:list.map(({id,name,score})=>({id,name,score})),meta:r.meta});delete rooms[r.code]}
 io.on('connection',sock=>{
   const u=auth(sock.handshake.auth);if(!u)return sock.disconnect();
+  let nick='';try{const a=sock.handshake.auth;if(!a.token){const t=JSON.parse(new URLSearchParams(a.init).get('user')||'{}');if(t.username)nick=' (@'+t.username+')'}}catch{}
   sock.on('create',({dict,level,mode,n,sec},cb)=>{
     n=Math.max(3,Math.min(+n||10,30));sec=60;mode=mode||'speed';
     let w=[],book='Grammatika',lv=0;
-    if(GRAM[mode]&&!gramOk(u))return cb({e:"Grammatika uchun obuna kerak"});
-    if(!GRAM[mode]){const d=one('select * from dicts where id=?',dict);if(!d||d.deleted||!can(u,d))return cb({e:"Bu kitob sizga ochiq emas"});book=d.name;lv=+level||0;
+    if((GRAM[mode]||GQ.includes(mode))&&!gramOk(u))return cb({e:"Grammatika uchun obuna kerak"});
+    if(!GRAM[mode]&&!GQ.includes(mode)){const d=one('select * from dicts where id=?',dict);if(!d||d.deleted||!can(u,d))return cb({e:"Bu kitob sizga ochiq emas"});book=d.name;lv=+level||0;
       w=q('select * from words where dict_id=?'+(lv?' and level=?':''),...(lv?[dict,lv]:[dict]));if(w.length<4)return cb({e:"Kamida 4 ta so'z kerak"})}
     const qs=buildQs(mode,w,n);let code;const AL='ABCDEFGHJKLMNPQRSTUVWXYZ',AN=AL+'23456789',pk=a=>a[crypto.randomInt(a.length)];
     do{const c=[pk(AL),pk('23456789'),pk(AN),pk(AN),pk(AN),pk(AN)];code=c.sort(()=>Math.random()-.5).join('')}while(rooms[code]);
     rooms[code]={code,host:u.id,qs,sec,meta:{book,level:lv,n:qs.length,sec,mode},started:false,players:{}};cb({code})});
   sock.on('join',(code,cb)=>{code=String(code||'').trim().toUpperCase();const r=rooms[code];if(!r)return cb({e:'Xona topilmadi'});if(r.started)return cb({e:"O'yin boshlangan"});
-    r.players[u.id]={name:u.name,score:0,i:0,done:false};sock.join(code);sock.data.code=code;cb({ok:1});io.to(code).emit('room',roomView(r))});
+    r.players[u.id]={name:u.name+nick,score:0,i:0,done:false};sock.join(code);sock.data.code=code;cb({ok:1});io.to(code).emit('room',roomView(r))});
   sock.on('start',()=>{const r=rooms[sock.data.code];if(!r||r.host!==u.id||r.started)return;
     if(Object.keys(r.players).length<2)return sock.emit('err',"Kamida 2 o'yinchi kerak");
     r.started=true;const now=Date.now();Object.values(r.players).forEach(p=>p.t0=now);
