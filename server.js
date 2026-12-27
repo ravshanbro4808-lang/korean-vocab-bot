@@ -1107,6 +1107,9 @@ io.on('connection',sock=>{
     if(!Object.keys(r.players).length){clearTimeout(r.timer);delete rooms[r.code];return}
     if(r.host===u.id)r.host=+Object.keys(r.players)[0];
     if(r.started&&Object.values(r.players).every(x=>x.done))endRoom(r);else io.to(r.code).emit('room',roomView(r))})});
+const lat=t=>String(t).split(/(\s+)/).map(w=>/@|:\/\/|\.(uz|com|me|js)\b/i.test(w)?w:w.replace(/([oOgG])['‘’ʻʼ`´]/g,(m,c)=>({o:'ö',O:'Ö',g:'ğ',G:'Ğ'})[c]).replace(/([sScC])[hH]/g,(m,c)=>({s:'ş',S:'Ş',c:'ç',C:'Ç'})[c])).join('');
+// botdan ketadigan xabar va tugmalar yangi alifboda
+{const T=require('telegraf').Telegram,call=T.prototype.callApi;T.prototype.callApi=function(m,p,...a){if(p){p={...p};for(const k of ['text','caption'])if(typeof p[k]==='string')p[k]=lat(p[k]);const kb=p.reply_markup&&p.reply_markup.inline_keyboard;if(kb)p.reply_markup={...p.reply_markup,inline_keyboard:kb.map(r=>r.map(b=>({...b,text:lat(b.text)})))}}return call.call(this,m,p,...a)}}
 let bot;const hist={};
 if(BOT_TOKEN){bot=new Telegraf(BOT_TOKEN);
   const open=Markup.button.webApp("📚 Ilovani ochish",WEBAPP_URL);

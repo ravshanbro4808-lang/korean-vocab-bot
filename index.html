@@ -787,7 +787,7 @@ function step(keep){const r=S.run;head('Mashq','leave()');r.ans=null;if(r.mode==
   const top=r.mode=='listen'?mas("Quloq sol 👂 va to'g'ri tarjimani tanla!")+`<div class=spk onclick="playWord(cur())"><i>🔊</i><b></b><b></b></div>`:`<div class=sticker>${esc(w.ko)}${w.h?`<small>${esc(w.h)}</small>`:`<button class=pill onclick="playWord(cur())">🔊</button>`}</div>`;
   return H(pr+top+o.map((t,i)=>`<button class=opt2 onclick="pick(this,${t==w.uz})"><span>${'ABCD'[i]}</span>${esc(t)}</button>`).join('')+(['speed','life','gram'].includes(r.mode)?'':`<div class=row>${lrn(w)}${foxBtn}</div>`))}
  if(r.mode=='speak')return H(pr+mas('Mikrofonni bosib koreyschasini ayt! 🎤')+`<div class=sticker>${esc(w.uz)}<small>koreyschada qanday?</small></div><div class=row><button class=pill onclick="playWord(cur())">🔊 Namuna</button>${lrn(w)}</div><div class=micwrap><button id=mic class=mic onclick="listen()"><i>🎤</i><b>Gapirish</b></button><div class=wave><s></s><s></s><s></s><s></s><s></s></div></div><div id=hr class=res></div>${nx}`)}
-function pick(b,ok){const r=S.run;if(r.lock)return;r.lock=1;b.classList.add(ok?'ok':'no');if(ok)r.score++;else{if(r.mode=='life')r.lives--;[...document.querySelectorAll('.opt2')].find(x=>x.textContent.slice(1)==(r.ans||cur().uz))?.classList.add('ok')}setTimeout(()=>{r.lock=0;r.i++;step()},ok?600:1100)}
+function pick(b,ok){const r=S.run;if(r.lock)return;r.lock=1;b.classList.add(ok?'ok':'no');if(ok)r.score++;else{if(r.mode=='life')r.lives--;[...document.querySelectorAll('.opt2')].find(x=>lat(x.textContent.slice(1))==lat(r.ans||cur().uz))?.classList.add('ok')}setTimeout(()=>{r.lock=0;r.i++;step()},ok?600:1100)}
 function sayShow(t,w){const s=sim(t,w.ko),ok=s>=.8;if(ok&&S.run.got!==S.run.i){S.run.score++;S.run.got=S.run.i;confetti(14)}
  const h=$('#hr');if(h)h.innerHTML=`<div class="${ok?'okb':'nob'}">${ok?'🎉 Ajoyib!':"😅 Yana urinib ko'ring"}</div><div>Siz: <b>${esc(t)}</b></div><div>To'g'ri: <b>${esc(w.ko)}</b> · ${Math.round(s*100)}%</div>`}
 async function listen(){if(S.stopRec)return S.stopRec();if(S.busyRec)return;S.busyRec=1;const w=cur(),m=$('#mic'),lab=t=>{const b=m.querySelector('b');if(b)b.textContent=t},done=()=>{S.busyRec=0;S.stopRec=null;m.classList.remove('rec');lab('Gapirish')};
@@ -1517,4 +1517,12 @@ html body .dock:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){display:
 html body .dock .dk:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){display:flex!important;flex-direction:column;align-items:center;gap:4px;flex:0 0 82px!important;font-size:12px!important;letter-spacing:0!important;white-space:nowrap}
 html body:has(.dock) main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
 </style>
+<script>/* yangi ozbek alifbosi (2026) */
+const lat=t=>String(t).split(/(\s+)/).map(w=>/@|:\/\/|\.(uz|com|me|js)\b/i.test(w)?w:w.replace(/([oOgG])['‘’ʻʼ`´]/g,(m,c)=>({o:'ö',O:'Ö',g:'ğ',G:'Ğ'})[c]).replace(/([sScC])[hH]/g,(m,c)=>({s:'ş',S:'Ş',c:'ç',C:'Ç'})[c])).join('');
+(()=>{const skip=e=>!e||e.closest('script,style,textarea');
+const node=n=>{if(n.nodeType===3){const p=n.parentElement;if(skip(p))return;if(p.tagName==='OPTION'&&!p.hasAttribute('value'))p.setAttribute('value',p.textContent);const x=lat(n.nodeValue);if(x!==n.nodeValue)n.nodeValue=x}
+ else if(n.nodeType===1){for(const a of ['placeholder','title','aria-label']){const o=n.getAttribute(a);if(o){const x=lat(o);if(x!==o)n.setAttribute(a,x)}}n.childNodes.forEach(node)}};
+new MutationObserver(l=>{for(const r of l){if(r.type==='childList')r.addedNodes.forEach(node);else if(r.type==='characterData')node(r.target);else node(r.target)}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title']});
+node(document.body);document.title=lat(document.title);
+for(const k of ['alert','confirm','prompt']){const f=window[k].bind(window);window[k]=(m,...a)=>f(lat(m??''),...a)}})();</script>
 </body></html>
