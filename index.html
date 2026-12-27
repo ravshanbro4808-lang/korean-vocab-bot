@@ -1485,4 +1485,22 @@ const apply=()=>{const p=get(),d=p==='dark'||(p==='system'&&(window.Telegram?.We
 mq.addEventListener('change',apply);window.Telegram?.WebApp?.onEvent?.('themeChanged',apply);apply();
 window.themeBox=()=>{const o=document.createElement('div');o.id='tbox';o.innerHTML='<div><b>Rejimni o\'zgartirish</b>'+[['dark','🌙 Tungi'],['light','☀️ Kunduzgi'],['system','📱 Sozlamaga mos']].map(x=>`<button data-t="${x[0]}" class="${get()===x[0]?'on':''}">${x[1]}</button>`).join('')+'</div>';
 o.onclick=e=>{const t=e.target.dataset.t;if(t){try{localStorage.th=t}catch{}apply()}if(t||e.target===o)o.remove()};document.body.appendChild(o)}})();</script>
+<style id="polish">
+html body{line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+#fxbg{opacity:.18}
+main{max-width:560px;margin-inline:auto}
+html body .hero:not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(140deg,#2b3a8f,#4b56d6 60%,#6a55c8)!important;color:#fff!important;border:0!important;padding:22px 20px!important;box-shadow:0 10px 28px #1b225e55!important}
+.hero h2{margin:6px 56px 14px 0;font-size:26px;line-height:1.25;overflow-wrap:anywhere}
+html body :is(.card,.tile,.book):not(#_):not(#_):not(#_):not(#_):not(#_){border:1px solid var(--bd)!important;box-shadow:0 6px 18px #0000002e!important;padding:16px!important;margin-block:10px!important}
+html body .sticker:not(#_):not(#_):not(#_):not(#_):not(#_){border:1px solid var(--bd)!important;box-shadow:0 10px 26px #0000003d!important;padding:28px 18px!important;line-height:1.3;overflow-wrap:anywhere}
+html body :is(.b,.nxt,.big2,.cta button,.send,.gold):not(#_):not(#_):not(#_):not(#_):not(#_){background:linear-gradient(135deg,#4c6ef5,#6a55d8)!important;color:#fff!important;border:0!important;box-shadow:0 4px 14px #3b45b055!important;font-weight:700;min-height:48px;text-shadow:none!important}
+html body :is(.pill,.chp,.lv,.lrn:not(.on),.b.g):not(#_):not(#_):not(#_):not(#_):not(#_){background:var(--c)!important;color:var(--fg)!important;border:1.5px solid #5670f0aa!important;box-shadow:none!important;min-height:42px;padding-inline:16px;text-shadow:none!important}
+html body .opt2:not(#_):not(#_):not(#_):not(#_):not(#_){min-height:56px;text-align:left;padding:12px 18px!important;margin-block:6px!important;border:1.5px solid var(--bd)!important;box-shadow:none!important;line-height:1.35}
+html body .opt2.ok:not(#_):not(#_):not(#_):not(#_):not(#_){background:#1f9d62!important;color:#fff!important;border-color:#1f9d62!important}
+html body .opt2.no:not(#_):not(#_):not(#_):not(#_):not(#_){background:#d6455d!important;color:#fff!important;border-color:#d6455d!important}
+html body :is(input:not([type=checkbox]):not([type=radio]),select,textarea):not(#_):not(#_):not(#_):not(#_):not(#_){min-height:50px;padding:12px 18px;border:1.5px solid var(--bd)!important;box-shadow:none!important;font-size:16px;margin-block:5px}
+html body :is(input,select,textarea,button):focus-visible:not(#_):not(#_):not(#_):not(#_):not(#_){outline:3px solid #8fa2ff!important;outline-offset:2px}
+.s{line-height:1.5}
+html body .dock:not(#_):not(#_):not(#_):not(#_):not(#_){border:1px solid var(--bd)!important;box-shadow:0 10px 30px #00000055!important}
+</style>
 </body></html>
