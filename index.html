@@ -628,9 +628,9 @@ function cardSay(w){if(!w)return;audUnlock();const t=window._sayT=(window._sayT|
 const shuf=a=>[...a].sort(()=>Math.random()-.5);
 const ordPick=a=>S.mixOn?shuf(a):[...a];
 const MIXG=['Juftlik','Xotira','Gap tuzish',"So'z yig'ish","To'g'ri / noto'g'ri"],MIXH=["O'yinlar","Yolg'iz o'ynash","Do'stlar bilan"];
-function mixGame(){const o=S.mixOn;S.mixOn=true;clearInterval(S.ti);S.again();S.mixOn=o}
+function mixGame(){S.mixOn=!S.mixOn;clearInterval(S.ti);S.again()}
 const mixT=()=>'🔀 Aralashtirish: '+(S.mixOn?'yoqilgan':"o'chiq");
-function mix(){const r=S.run;r.w=shuf(r.w);r.i=0;r.score=0;r.o=null;step()}
+function mix(){S.mixOn=!S.mixOn;const r=S.run;r.w=S.mixOn?shuf(r.orig):[...r.orig];r.i=0;r.score=0;r.o=null;step()}
 const D=ms=>ms>Date.now()?new Date(ms).toLocaleDateString():'—';
 const PERM_UZ={dicts:["📚 Kitoblar va grammatika","kitob yaratish/tahrirlash/o'chirish, so'z tahrirlash, grammatika qo'shish, daraja va so'z turlari"],import:["📥 Fayl va ovoz","fayldan so'z qo'shish, ovoz yozish, avto ovoz"],tasks:["📝 Vazifalar","vazifa qo'shish va o'chirish"],payments:["💳 To'lovlar","to'lovlarni ko'rish va tasdiqlash"],trials:["🎁 Sinov muddati","sinov so'rovlarini boshqarish"],users:["👥 Foydalanuvchilar","obuna berish va bekor qilish"],plans:["🏷 Tarif rejalari","narx va tariflarni o'zgartirish"],methods:["🏦 To'lov usullari","karta va to'lov usullarini boshqarish"],admins:["🛡 Adminlar va holat","adminlarni tayinlash, AI va ovoz holatini ko'rish"]};
 const permBoxes=(cls,have)=>(me.PERMS||[]).map(p=>{const x=PERM_UZ[p]||[p,''];return `<label style="display:block;padding:6px 0"><input type=checkbox class=${cls} value=${p} ${have.includes(p)?'checked':''} style="width:auto"> <b>${x[0]}</b>${x[1]?`<br><small style="color:var(--mu)">${x[1]}</small>`:''}</label>`}).join('');
@@ -638,7 +638,7 @@ const has=p=>me.is_admin==2||(me.is_admin==1&&me.perms.split(',').includes(p));
 const GR=[['#3f6fc4','#2a4d94'],['#2f9a76','#1d6e53'],['#d4604b','#a8402e'],['#d49a2c','#aa7312'],['#6a5bb8','#46398a'],['#2a9bb0','#1a6f80']];
 function confetti(n=34){const e=['🎉','⭐','✨','🎊','💛','🇰🇷'];for(let i=0;i<n;i++){const s=document.createElement('span');s.className='cf';s.textContent=e[i%e.length];s.style.left=Math.random()*100+'vw';s.style.animationDelay=Math.random()*.7+'s';s.style.fontSize=18+Math.random()*18+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),3600)}}
 // ---------- navigatsiya (bitta "Orqaga" tugma)
-function head(t,bk){setTimeout(()=>{const h=document.getElementById('hd');if(t==='Mashq')h.insertAdjacentHTML('beforeend','<button class=pill onclick="mix()">🔀 Aralashtirish</button>');else if(MIXH.includes(t))h.insertAdjacentHTML('beforeend',`<button class=pill onclick="S.mixOn=!S.mixOn;this.textContent=mixT()">${mixT()}</button>`);else if(MIXG.includes(t)&&S.again)h.insertAdjacentHTML('beforeend','<button class=pill onclick="mixGame()">🔀 Aralashtirish</button>')});S.bk=bk||null;$('#hd').innerHTML=bk?`<button class=backpill onclick="${bk}">← Orqaga</button><h1 class=pt>${t}</h1>`:''}
+function head(t,bk){setTimeout(()=>{const h=document.getElementById('hd');if(t==='Mashq')h.insertAdjacentHTML('beforeend',`<button class=pill onclick="mix()">${mixT()}</button>`);else if(MIXH.includes(t))h.insertAdjacentHTML('beforeend',`<button class=pill onclick="S.mixOn=!S.mixOn;this.textContent=mixT()">${mixT()}</button>`);else if(MIXG.includes(t)&&S.again)h.insertAdjacentHTML('beforeend',`<button class=pill onclick="mixGame()">${mixT()}</button>`)});S.bk=bk||null;$('#hd').innerHTML=bk?`<button class=backpill onclick="${bk}">← Orqaga</button><h1 class=pt>${t}</h1>`:''}
 function nav(fn,...a){clearInterval(S.ti);S.hist.push([fn,a]);fn(...a)}
 function back(){clearInterval(S.ti);S.hist.pop();const h=S.hist[S.hist.length-1];h?h[0](...h[1]):home()}
 function resumeRun(){step(true)}
@@ -686,7 +686,7 @@ function posAll(R){const cnt={};R.forEach(r=>cnt[r.pos]=(cnt[r.pos]||0)+r.n);con
 // ---------- kartochkalar: ikki bo'lim
 function cardChoose(){head('Kartochkalar','leave()');const n=S.cw.length;
  H(`${mas("Kartochka turini tanlang!")}<div class=tiles style="grid-template-columns:1fr"><div class=tile style="background:linear-gradient(145deg,#4a78d4,#2b9a8a);padding-right:96px;min-height:110px" onclick="runCards('rect')"><em>▭</em><b>Oddiy kartochkalar</b><small>${n} ta so'z · to'rtburchak</small></div><div class=tile style="background:linear-gradient(145deg,#e0508a,#ff9f43);padding-right:96px;min-height:110px" onclick="runCards('shapes')"><em style="font-size:30px;right:10px">🌙🌸</em><b>Har xil shakldagi kartochkalar</b><small>oy, gul, doira, oval, yurak...</small></div></div>`)}
-function runCards(kind){if(!S.hist.length||S.hist[S.hist.length-1][0]!==resumeRun)S.hist.push([resumeRun,[]]);S.run={mode:'cards',shape:kind,w:S.mixOn?shuf(S.cw):[...S.cw],i:0,score:0};step()}
+function runCards(kind){if(!S.hist.length||S.hist[S.hist.length-1][0]!==resumeRun)S.hist.push([resumeRun,[]]);S.run={mode:'cards',shape:kind,w:S.mixOn?shuf(S.cw):[...S.cw],orig:[...S.cw],i:0,score:0};step()}
 const CPAL=[['#ff6b6b','#ee5a9b'],['#ff9f43','#f6c23e'],['#2ed573','#1abc9c'],['#1e90ff','#48dbfb'],['#a55eea','#6c5ce7'],['#fd79a8','#e17055'],['#00b894','#0984e3'],['#e84393','#fdcb6e'],['#6c5ce7','#00cec9'],['#ff7675','#fdcb6e']];
 const BURSTPTS='50% 0%,61.8% 6.1%,75% 6.7%,82.2% 17.8%,93.3% 25%,93.9% 38.2%,100% 50%,93.9% 61.8%,93.3% 75%,82.2% 82.2%,75% 93.3%,61.8% 93.9%,50% 100%,38.2% 93.9%,25% 93.3%,17.8% 82.2%,6.7% 75%,6.1% 61.8%,0% 50%,6.1% 38.2%,6.7% 25%,17.8% 17.8%,25% 6.7%,38.2% 6.1%';
 const SH=(()=>{const st='fill="FILL" stroke="#ffffff99" stroke-width="1.4"';
@@ -754,11 +754,11 @@ async function wordsView(id,pf){head("Barcha so'zlar",'back()');$('#hd').insertA
 function editWord(id){const x=WD[id];$('#wr'+id).innerHTML=`<div class=ed style="width:100%"><input id=ek value="${esc(x.ko)}"><input id=eu value="${esc(x.uz)}"><div class=edr><select id=ep>${Object.entries(POS).map(([k,v])=>`<option value=${k} ${x.pos==k?'selected':''}>${v}</option>`).join('')}</select><select id=elv>${(S.lvn[S.wvd]||[]).map(l=>`<option value=${l.level} ${x.level==l.level?'selected':''}>${esc(l.name)}</option>`).join('')}</select><button class=cb onclick="saveWord(${id})">💾</button><button class="cb red" onclick="delWord(${id})">🗑</button></div></div>`}
 async function saveWord(id){const x=WD[id],ko=$('#ek').value,uz=$('#eu').value,pos=$('#ep').value,level=+($('#elv')?.value||x.level);await api('/admin/word/'+id,{body:{ko,uz,pos,level}});Object.assign(x,{ko,uz,pos,level});$('#wr'+id).outerHTML=wrowIn(x)}
 async function delWord(id){if(!confirm("So'z o'chirilsinmi?"))return;await api('/admin/word/'+id,{body:{del:1}});$('#wr'+id).remove()}
-async function start(mode,dict,level,pos,sec){const p=new URLSearchParams({dict,level:level||'',pos,section:sec||'',mode:$('#wm')?.value||''});const w=await api('/words?'+p);if(mode=='chat'){if(!w.length)return alert("So'z yo'q");return nav(foxChat,shuf(w).slice(0,20))}run(mode,w)}
+async function start(mode,dict,level,pos,sec){const p=new URLSearchParams({dict,level:level||'',pos,section:sec||'',mode:$('#wm')?.value||''});const w=await api('/words?'+p);if(mode=='chat'){if(!w.length)return alert("So'z yo'q");return nav(foxChat,ordPick(w).slice(0,20))}run(mode,w)}
 function run(mode,w){if(!w.length)return alert("Tanlangan bo'limda so'z topilmadi. «Butun kitob bo'yicha» tugmalarini sinab ko'ring yoki boshqa daraja/turni tanlang.");
  if(mode=='cards'&&!S.cardGo){S.cw=w;return cardChoose()}S.cardGo=0;
  if(!S.hist.length||S.hist[S.hist.length-1][0]!==resumeRun)S.hist.push([resumeRun,[]]);
- S.run={mode,w:S.mixOn?shuf(w):[...w],i:0,score:0};if(mode=='life')S.run.lives=3;
+ S.run={mode,w:S.mixOn?shuf(w):[...w],orig:[...w],i:0,score:0};if(mode=='life')S.run.lives=3;
  if(mode=='speed'){S.run.deadline=Date.now()+60000;S.ti=setInterval(()=>{const t=Math.max(0,Math.ceil((S.run.deadline-Date.now())/1000)),e=$('#tm');if(e)e.textContent='⏱ '+t;if(t<=0){clearInterval(S.ti);S.run.i=S.run.w.length;step()}},500)}step()}
 // ---------- mashq dvigateli
 const cur=()=>S.run.w[S.run.i];
@@ -803,7 +803,7 @@ async function listen(){if(S.stopRec)return S.stopRec();if(S.busyRec)return;S.bu
  catch{done();alert("Mikrofonga ruxsat berilmadi. Telefon sozlamalarida Telegram uchun mikrofonni yoqing.")}}
 // ---------- topshiriqlar
 async function vTasks(){head('Topshiriqlar','back()');const t=await api('/tasks');H(``+t.map(x=>`<div class=card style="display:block"><b>${esc(x.title)}</b><div class=s>${esc(x.dname)} · ${x.level}-daraja${x.pos?' · '+esc(POS[x.pos]||x.pos):''}${x.section?' · '+x.section+"-bo'lim":''}</div>${[['cards','🃏'],['test','❓'],['listen','🎧'],['speak','🎤'],['chat','💬']].map(m=>`<button class="b g" onclick="taskGo('${m[0]}',${x.dict_id},${x.level},'','${x.pos||''}',${x.section||0})">${m[1]}</button>`).join('')}<button class="b g" onclick="taskGo('cards',${x.dict_id},${x.level},'learned','${x.pos||''}',${x.section||0})">♻️ O'rganilganlar</button></div>`).join('')||'<p class=s>Topshiriq yo\'q</p>')}
-async function taskGo(m,d,l,mode,pos,sec){const w=await api(`/words?dict=${d}&level=${l}&pos=${pos||''}&section=${sec||''}&mode=${mode}`);if(!w.length)return alert("So'z yo'q");if(m=='chat')return nav(foxChat,shuf(w).slice(0,20));run(m,w)}
+async function taskGo(m,d,l,mode,pos,sec){const w=await api(`/words?dict=${d}&level=${l}&pos=${pos||''}&section=${sec||''}&mode=${mode}`);if(!w.length)return alert("So'z yo'q");if(m=='chat')return nav(foxChat,ordPick(w).slice(0,20));run(m,w)}
 // ---------- o'yinlar markazi
 const GAMES=[
  ['listen','🎧','Tinglash',"Ovozni tinglab, to'g'ri so'zni tanlang",'#ff8a5c,#e0508a',1],
