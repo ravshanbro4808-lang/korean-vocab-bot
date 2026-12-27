@@ -600,7 +600,14 @@ const VOICESYS="\nFoydalanuvchi ovozli xabar yubordi (o'zbek yoki koreys tilida)
 app.post('/api/stt',up.single('audio'),async(r,s)=>{let buf=null;try{if(r.file){buf=fs.readFileSync(r.file.path);fs.unlinkSync(r.file.path)}}catch{}
   if(!buf||!USE_GEMINI)return s.json({e:'Ovoz qabul qilinmadi'});
   const k=foxKey(r.u,'stt');if((foxUse[k]||0)>=(active(r.u)?600:80))return s.json({e:'Bugungi limit tugadi'});foxUse[k]=(foxUse[k]||0)+1;
-  try{const t=await geminiFile(buf,'audio/wav',"Audioda koreyscha so'z yoki gap aytilgan. FAQAT eshitilganini hangulda yoz. Hech narsa eshitilmasa, bo'sh javob qaytar.",200);s.json({t:String(t||'').trim().slice(0,100)})}catch(e){s.json({e:friendlyErr(e&&e.message||e)})}});
+  // tez tekshirish: yengil model, qisqa kutish, javob bo'lmasa bitta zaxira model
+  const body={contents:[{role:'user',parts:[{inlineData:{mimeType:'audio/wav',data:buf.toString('base64')}},{text:"Koreyscha so'z yoki gap aytilgan. FAQAT eshitilganini hangulda yoz. Hech narsa eshitilmasa - belgisini yoz."}]}],generationConfig:{maxOutputTokens:400}};
+  let err='';for(const m of chainFor(FASTM[0]||FOXM,true).slice(0,2)){try{
+    const x=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent',{method:'POST',signal:AbortSignal.timeout(6000),headers:{'content-type':'application/json','x-goog-api-key':GEMINI_API_KEY},body:JSON.stringify(body)});
+    const j=await x.json();if(!x.ok)throw new Error((j.error&&j.error.message)||x.status);
+    const t=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();return s.json({t:/[가-힣]/.test(t)?t.slice(0,100):''})}
+   catch(e){err=String(e&&(e.message||e.name));console.log('stt',m,err);if(BUSY.test(err))markDown(m,e)}}
+  s.json({e:friendlyErr(err)})});
 app.post('/api/fox-voice',up.single('audio'),async(r,s)=>{
   let buf=null;try{if(r.file){buf=fs.readFileSync(r.file.path);fs.unlinkSync(r.file.path)}}catch{}
   if(!buf||!USE_GEMINI)return s.json({e:'bad'});
