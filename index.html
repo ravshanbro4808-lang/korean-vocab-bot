@@ -1511,4 +1511,9 @@ html body .tiles .tile:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){display:f
 html body .tiles .tile em:not(#_):not(#_):not(#_):not(#_){position:static!important;align-self:flex-end;font-size:30px!important;line-height:1;margin:0!important}
 .tiles .tile b,.tiles .tile span,.tiles .tile small{position:static!important;max-width:100%;overflow-wrap:anywhere;line-height:1.3}
 </style>
+<style id="dock2">
+html body .dock:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px 4px!important;padding:10px 8px!important;overflow:visible!important;height:auto!important;max-height:none!important;background:var(--c)!important;backdrop-filter:none!important}
+html body .dock .dk:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_){display:flex!important;flex-direction:column;align-items:center;gap:4px;width:auto!important;min-width:0!important;font-size:12px!important;letter-spacing:0!important;line-height:1.2;white-space:nowrap;overflow:visible}
+html body:has(.dock) main{padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))!important}
+</style>
 </body></html>
