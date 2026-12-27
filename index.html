@@ -671,7 +671,7 @@ async function askTrial(){const r=await api('/trial',{body:{}});me.trial=r.trial
 // ---------- kitob
 async function openDict(id,level,pos,sec){S.hist[S.hist.length-1]=[openDict,[id,level,pos,sec]];const t=await api('/tree/'+id);S.lvn[id]=t.levels||[];head(esc(t.d.name),'back()');$('#hd').insertAdjacentHTML('beforeend',`<button class=pill onclick="S.mixOn=!S.mixOn;this.textContent=mixT()">${mixT()}</button>`);
  const R=t.rows,sum=f=>R.filter(f).reduce((a,r)=>a+r.n,0),tot=sum(()=>true),dm=n=>n?'':' style="opacity:.4"';
- const M=[['cards','🃏 Kartochka'],['test','❓ Test'],['listen','🎧 Eshitish'],['speak','🎤 Gapirish'],['chat','💬 Suhbat'],['list',"📖 Ro'yxat"],['x_learn','🧠 Yodlab olish'],['x_blitz','⚡ Tez javob'],['x_ear','👂 Eshitib top'],['x_type','⌨️ Yozib top']];
+ const M=[['cards','🃏 Kartochka'],['test','❓ Test'],['listen','🎧 Eshitish'],['speak','🎤 Gapirish'],['chat','💬 Suhbat'],['list',"📖 Ro'yxat"],['x_tf','✅ To\'g\'ri / noto\'g\'ri'],['x_learn','🧠 Yodlab olish'],['x_blitz','⚡ Tez javob'],['x_ear','👂 Eshitib top'],['x_type','⌨️ Yozib top']];
  const chosen=level!==undefined||pos!==undefined,L=+level||0,P=pos||'',SC=+sec||0,inL=r=>!L||r.level==L,inP=r=>!P||r.pos==P;
  const scope=sum(r=>inL(r)&&inP(r)&&(!SC||r.section==SC));
  if(!tot)return H(`<div class=card><div>Bu kitobda hali so'z yo'q. Admin paneldan fayl yuklang.</div></div>`);
@@ -879,13 +879,13 @@ function sock(){if(!sk){sk=io({auth:{init:tg?.initData||'',dev,token:localStorag
   sk.on('start',d=>{G.qs=d.qs;G.meta=d.meta;G.i=0;G.score=0;G.playing=1;gq()});
   sk.on('end',d=>{G.playing=0;clearInterval(G.ti);roomEnd(d)})}return sk}
 function roomOpts(key,dict,level){head(gname(key),'back()');G.pend={key,dict,level};
- H(`<div class=s>DO'STLAR BILAN</div><h2 class=h2>${gname(key)}</h2><div class=card style="display:block"><div class=s>Savollar soni</div><select id=gn><option>5</option><option selected>10</option><option>15</option><option>20</option></select><div class=s style="margin-top:8px">Har bir savolga soniya</div><select id=gs><option>10</option><option selected>15</option><option>20</option><option>30</option></select></div><button class=gold onclick="mk()">🚀 Xona yaratish</button>`)}
+ H(`<div class=s>DO'STLAR BILAN</div><h2 class=h2>${gname(key)}</h2><div class=card style="display:block"><div class=s>Savollar soni</div><select id=gn><option>5</option><option selected>10</option><option>15</option><option>20</option></select><div class=s style="margin-top:8px">Har bir savolga soniya</div><select id=gs><option selected>60</option></select></div><button class=gold onclick="mk()">🚀 Xona yaratish</button>`)}
 function mk(){const p=G.pend;sock().emit('create',{dict:p.dict,level:p.level,mode:p.key,n:+$('#gn').value,sec:+$('#gs').value},r=>r.e?alert(r.e):(G.host=1,sk.emit('join',r.code,x=>x.e&&alert(x.e))))}
 function jn(){const c=$('#gc').value.trim().toUpperCase();if(c.length!=6)return alert('6 xonali kodni kiriting');G.host=0;sock().emit('join',c,r=>r.e&&alert(r.e))}
 function shareCode(c){const u='https://t.me/'+(S.cfg.bot||'')+'?start=room',t="Koreys tili o'yini! Xona kodi: "+c;if(tg)tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(u)+'&text='+encodeURIComponent(t));else navigator.clipboard?.writeText(t)}
 const metaLine=m=>`📘 ${esc(m.book)}${m.level?' · '+m.level+'-daraja':''} · ${m.n} savol · ${m.sec} soniya · ${gname(m.mode)}`;
 function roomUpd(r){G.room=r;if(G.playing){const l=$('#lb');if(l)l.innerHTML=lb(r);return}
- head('Xona','back()');H(`<div class=s style="text-align:center">XONA KODI</div><div class=code>${r.code}</div><div class=row><button class=pill onclick="shareCode('${r.code}')">📤 Do'stlarga yuborish</button></div><div class=meta>${metaLine(r.meta)}</div>`+r.players.map(p=>`<div class=rk>👤 ${esc(p.name)}${p.id==r.host?' 👑':''}</div>`).join('')+(G.host||r.host==me.id?'<button class=gold onclick="sk.emit(\'start\')">▶️ Boshlash (kamida 2 o\'yinchi)</button>':'<p class=s style="text-align:center">Boshlovchi kutilmoqda...</p>'))}
+ head('Xona','back()');H(`<div class=s style="text-align:center">XONA KODI</div><div class=code>${r.code}</div><div class=row><button class=pill onclick="shareCode('${r.code}')">📤 Do'stlarga yuborish</button></div><div class=meta>${metaLine(r.meta)}</div>`+r.players.map(p=>`<div class=rk>👤 ${esc(p.name)}${p.id==r.host?' 👑':''}</div>`).join('')+(G.host||r.host==me.id?(r.players.length<2?'<p class=s style="text-align:center">⏳ Kamida bitta do\'st qo\'shilishini kuting</p>':'<button class=gold onclick="sk.emit(\'start\')">▶️ Boshlash</button>'):'<p class=s style="text-align:center">Boshlovchi kutilmoqda...</p>'))}
 const lb=r=>[...r.players].sort((a,b)=>b.score-a.score).map((p,i)=>`<div class=rk><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${esc(p.name)}${p.id==me.id?' (siz)':''}</span><b>${p.score}</b></div>`).join('');
 function gq(){const q=G.qs[G.i];clearInterval(G.ti);head('Musobaqa');if(!q){return H(`<div class=meta>${metaLine(G.meta)}</div><p class=s style="text-align:center">Boshqalar tugatishini kutamiz...</p><div id=lb>${G.room?lb(G.room):''}</div>`)}
  G.t0=Date.now();G.lock=0;const sec=G.meta.sec;
@@ -906,7 +906,7 @@ function certImg(name,book,level,score){const c=document.createElement('canvas')
  x.font='80px sans-serif';x.fillText('🏆',600,680);x.fillStyle='#777';x.font='28px sans-serif';x.fillText(new Date().toLocaleDateString(),300,770);x.fillText('Kori 🦊 · Koreys tili',900,770);return c.toDataURL('image/png')}
 function roomEnd(d){head('Natija');const w=d.players[0],mine=w&&w.id==me.id;if(mine)confetti();
  let h=`<div class=meta>${metaLine(d.meta)}</div>`+d.players.map((p,i)=>`<div class=rk><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${esc(p.name)}${p.id==me.id?' (siz)':''}</span><b>${p.score}</b></div>`).join('');
- if(mine){const u=certImg(me.name,d.meta.book,d.meta.level,w.score);h=`${mas("Siz g'olibsiz! 🎉 Sertifikat sizniki")}<img class=cert src="${u}"><a class=nxt style="text-align:center;text-decoration:none" download="sertifikat.png" href="${u}">💾 Sertifikatni saqlash</a>`+h}
+ if(mine){const u=certImg(me.name,d.meta.book,d.meta.level,w.score);h=`${mas("Tabriklaymiz, siz yutdingiz! 🎉 Sertifikat sizniki")}<img class=cert src="${u}"><a class=nxt style="text-align:center;text-decoration:none" download="sertifikat.png" href="${u}">💾 Sertifikatni saqlash</a>`+h}
  H(h+'<button class=gold onclick="S.hist=[[home,[]]];home()">Bosh sahifa</button>')}
 async function rating(){head('Haftalik reyting','back()');const r=await api('/rating');H(r.map((x,i)=>`<div class=rk><span>${['🥇','🥈','🥉'][i]||i+1+'.'} ${esc(x.name)}</span><b>${x.pts}</b></div>`).join('')||'<p class=s>Hali natija yo\'q</p>')}
 // ---------- Tulki (sun'iy intellekt)
@@ -1546,9 +1546,10 @@ soloRun=async function(key,dict,level){
  const w=await api(`/words?dict=${dict}${level?'&level='+level:''}`);if(w.length<4)return alert("Kamida 4 ta so'z kerak");
  S.again=()=>xStart(key,w);S.again()};
 function xStart(key,w){clearInterval(S.ti);const pick=shuf(w);
- const qs=(key=='x_blitz'?pick.slice(0,30):pick.slice(0,key=='x_learn'?15:10)).map(x=>({q:key=='x_type'?x.uz:x.ko,a:key=='x_type'?x.ko:x.uz,
+ let qs=(key=='x_blitz'?pick.slice(0,30):pick.slice(0,key=='x_learn'?15:10)).map(x=>({q:key=='x_type'?x.uz:x.ko,a:key=='x_type'?x.ko:x.uz,
   o:shuf([x.uz,...shuf([...new Set(w.map(y=>y.uz))].filter(u=>u!=x.uz)).slice(0,3)])}));
- xPlay({key,qs,title:GAMES.find(g=>g[0]==key)[2],exit:'leave()',again:()=>xStart(key,w),})}
+ if(key=='x_tf')qs=pick.slice(0,15).map(x=>{const other=shuf(w.filter(y=>y.uz!=x.uz))[0],yes=!other||Math.random()<.5;return {q:x.ko+' = '+(yes?x.uz:other.uz),a:yes?"✅ To'g'ri":"❌ Noto'g'ri",o:["✅ To'g'ri","❌ Noto'g'ri"],note:x.ko+' — '+x.uz}});
+ xPlay({key,qs,title:key=='x_tf'?"To'g'ri / noto'g'ri":GAMES.find(g=>g[0]==key)[2],exit:'leave()',again:()=>xStart(key,w),})}
 async function xGram(mode){let d;try{d=await gramLoad()}catch{return}
  let p=gramPool();if(p.length<4)p=d.g;const ms=[...new Set(d.g.map(g=>g.m))],ps=[...new Set(d.g.map(g=>g.p))];
  const qs=shuf(p).slice(0,mode=='tf'?10:30).map(g=>{
@@ -1560,10 +1561,10 @@ function xPlay(g){clearInterval(S.ti);S.x=Object.assign(g,{i:0,score:0,lock:0});
  xShow()}
 function xShow(){const g=S.x,q=g.qs[g.i];if(!q||g.lives===0&&g.key=='live')return xEnd();g.lock=0;head(g.title,g.exit);
  const info=g.key=='live'?'❤️'.repeat(g.lives):`${g.i+1} / ${g.qs.length}`;
- const top=g.key=='x_ear'?`<div class=sticker><button class=nxt onclick="speak(S.x.qs[S.x.i].q)">🔊 Tinglash</button></div>`:`<div class=sticker style="font-size:26px">${esc(q.q)}</div>`;
+ const top=g.key=='x_ear'||g.key=='glisten'?`<button class=nxt style="width:100%;min-height:160px;font-size:32px" onclick="speak(S.x.qs[S.x.i].q)">🔊<br>Tinglash</button>`:`<div class=sticker style="font-size:26px">${esc(q.q)}</div>`;
  const ans=g.key=='x_type'?`<input id=xin autocomplete=off placeholder="koreyscha yozing" style="width:100%;box-sizing:border-box;font-size:22px;text-align:center" onkeydown="if(event.key=='Enter'&&!event.isComposing)xType()"><button class=nxt onclick="xType()">Tekshirish</button>`:q.o.map((o,i)=>`<button class=opt2 onclick="xPick(this,${i})">${esc(o)}</button>`).join('');
- H(`<div class=s>⏱ <b id=xt>60</b> s · ${info} · ⭐ ${g.score}</div>${top}${ans}<div id=xf></div>`);
- x60(()=>S.x===g&&!g.lock,()=>xDone(false,q));if(g.key=='x_ear')speak(q.q);if(g.key=='x_type')$('#xin').focus()}
+ H(`<div class=s style="font-size:20px">⏱ <b id=xt style="font-size:34px">60</b> s · ${info} · ⭐ ${g.score}</div>${top}${ans}<div id=xf></div>`);
+ x60(()=>S.x===g&&!g.lock,()=>xDone(false,q));if(g.key=='x_ear'||g.key=='glisten')speak(q.q);if(g.key=='x_type')$('#xin').focus()}
 function xPick(b,i){const g=S.x,q=g.qs[g.i];if(g.lock)return;const ok=q.o[i]==q.a;b.classList.add(ok?'ok':'no');xDone(ok,q)}
 function xType(){const g=S.x,q=g.qs[g.i],n=s=>String(s).replace(/\(.*?\)|[\s.,!?~-]/g,'');if(g.lock||!$('#xin').value.trim())return;xDone(n($('#xin').value)==n(q.a),q)}
 function xDone(ok,q){const g=S.x;g.lock=1;clearInterval(S.ti);if(ok)g.score++;else{if(g.lives)g.lives--;if(g.key=='learn'||g.key=='x_learn')g.qs.push(q)}
@@ -1575,6 +1576,17 @@ function x60(alive,out){clearInterval(S.ti);const end=Date.now()+60000;S.ti=setI
 const xGQ=gramQ;
 gramQ=function(){clearInterval(S.ti);xGQ();const g=S.gg,i=g.i;if(!g.qs[i])return;$('#m').insertAdjacentHTML('afterbegin','<div class=s>⏱ <b id=xt>60</b> s</div>');
  const t=$('#xt');x60(()=>S.gg===g&&g.i===i&&$('#xt')===t&&!(g.lock&&g.mode!='match'),()=>{g.wrong.push(g.qs[i].g||S.gr.by[g.qs[i].pairs[0].id]);g.i++;gramQ()})};
+async function xGListen(){let d;try{d=await gramLoad()}catch{return}
+ const qs=gMkQs('which').slice(0,10).map(q=>({q:q.ko,a:q.ans,o:q.opts,note:q.ko+' — '+q.uz}));if(qs.length<3)return alert("Misol gaplar yetarli emas");
+ xPlay({key:'glisten',qs,title:'Grammatikani eshit',exit:'back()',again:xGListen})}
+const xGL=gameList;
+gameList=function(kind,type){const solo=kind=='solo';head(solo?"Yolg'iz o'ynash":"Do'stlar bilan",'back()');
+ const tile=(bg,e,t,on)=>`<div class=gl style="background:linear-gradient(135deg,${bg})" onclick="${on}"><em>${e}</em><div><b>${t}</b></div></div>`;
+ if(!type)return H(`<h2 class=h2>Nimani o'ynaymiz?</h2>`+tile('#2e8a69,#0f8a9d','📚',"So'z",`nav(gameList,'${kind}','w')`)+tile('#4a3f93,#7b5cff','📐','Grammatika',`nav(gameList,'${kind}','g')`));
+ const G3=['particle','verb','noun','sent'],list=GAMES.filter(g=>(type=='g')==G3.includes(g[0])&&(solo||ROOMG.includes(g[0])));
+ let h=list.map(g=>tile(g[4],g[1],g[2],`pickGame('${kind}','${g[0]}',${g[5]})`)).join('');
+ if(type=='g'&&solo)h+=[['fill','✏️',"Bo'sh joyni to'ldir"],['mean','🔎',"Ma'nosi nima?"],['which','🧐','Qaysi grammatika?'],['build','🧩','Gap tuz'],['match','🔀','Juftlash']].map(x=>tile('#0f8a9d,#2f5fb3',x[1],x[2],`nav(gramGame,'${x[0]}')`)).join('')+[['tf','⚖️',"To'g'ri yoki xato?"],['learn','🧠','Yodlab olish'],['live','❤️','3 ta jon']].map(x=>tile('#e0508a,#b02a6b',x[1],x[2],`nav(xGram,'${x[0]}')`)).join('')+tile('#d48a1c,#f5c05a','🎧','Eshitib top','nav(xGListen)');
+ H(`<h2 class=h2>O'yinni tanlang</h2>`+h)};
 const xGH=gramHome;
 gramHome=async function(){await xGH();const h=$('#m').querySelector('.tiles');if(!h)return;
  h.insertAdjacentHTML('beforeend',[['tf','⚖️',"To'g'ri yoki xato?",'Ma\'no mosmi?','#e0508a,#ff8a5c'],['learn','🧠','Yodlab olish','Xatosi qaytib keladi','#2f9a76,#1d6e53'],['live','❤️','3 ta jon',"Ma'noga mos qolipni toping",'#4a3f93,#7b5cff']].map(x=>`<div class=tile style="background:linear-gradient(145deg,${x[4]})" onclick="nav(xGram,'${x[0]}')"><em>${x[1]}</em><b>${x[2]}</b><small>${x[3]}</small></div>`).join(''));
