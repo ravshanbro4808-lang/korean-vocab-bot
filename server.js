@@ -900,6 +900,8 @@ async function extract0(file,defPos,auto,job){
 for(const c of ['alter table dicts add column nsec int default 0','alter table words add column ord int'])try{db.exec(c)}catch{}
 db.exec('create table if not exists wex_old(word_id int,ko text)');
 async function addWords(job,d,items,levelOf,auto){
+  // So'z / ibora filtri: ibora = koreyscha qismida bo'sh joy bor
+  if(job.what){const isP=it=>/\s/.test(String(it.ko||'').replace(/\(.*?\)/g,'').trim());items=items.filter(it=>isP(it)===(job.what==='ibora'))}
   const base=one('select coalesce(max(coalesce(ord,id)),0) m from words').m+1;
   job.stage="Tekshirilmoqda...";
   const yld=()=>new Promise(z=>setImmediate(z));
@@ -983,10 +985,10 @@ function pickFile(r){if(r.file)return r.file;const id=String(r.body.upload_id||'
   try{const sz=fs.statSync(upPath(id)).size;if(+r.body.upload_size&&sz!==+r.body.upload_size)return {bad:'Fayl to\'liq yuklanmadi ('+sz+' / '+r.body.upload_size+' bayt) — qayta urinib ko\'ring'};return {path:upPath(id),originalname:String(r.body.upload_name||'file'),size:sz}}catch{return null}}
 setInterval(()=>{try{for(const f of fs.readdirSync(DATA+'/uploads'))if(/^up_[a-f0-9]{16}\.part$/.test(f)&&Date.now()-fs.statSync(DATA+'/uploads/'+f).mtimeMs>864e5)fs.unlinkSync(DATA+'/uploads/'+f)}catch{}},36e5).unref();
 const rdErr=job=>job.readErr?("Faylni o'qib bo'lmadi: "+job.readErr):job.aiErr?("Gemini javob bermadi: "+job.aiErr+" — birozdan keyin qayta urinib ko'ring."):"Faylni o'qib bo'lmadi (.doc bo'lsa, .docx yoki PDF qilib saqlang; rasm/skan faqat Gemini bilan o'qiladi)";
-async function runImportJob(job,F,P){try{job.wlvl=P.wlvl;job.scope=P.scope||'';const d=one('select * from dicts where id=?',P.dict_id);if(!d||d.deleted){job.err="Kitob topilmadi";return}
+async function runImportJob(job,F,P){try{job.what=P.what||'';job.wlvl=P.wlvl;job.scope=P.scope||'';const d=one('select * from dicts where id=?',P.dict_id);if(!d||d.deleted){job.err="Kitob topilmadi";return}
   const items=await extract(F,P.pos,P.auto,job);if(!items){job.err=rdErr(job);return}
   await addWords(job,d,items,()=>+P.level,P.auto);resection(d.id)}catch(e){job.err=String(e.message||e)}finally{job.fin=true;rmF(F)}}
-async function runBookJob(job,F,P){try{job.scope=P.scope||'';const items=await extract(F,P.pos,P.auto,job);if(!items){job.err=rdErr(job);return}
+async function runBookJob(job,F,P){try{job.what=P.what||'';job.scope=P.scope||'';const items=await extract(F,P.pos,P.auto,job);if(!items){job.err=rdErr(job);return}
   let L=P.L,levelOf;
   if(P.lvl==='all'){L=3;job.wlBy={1:'b',2:'o',3:'y'};job.stage="So'zlar darajasi aniqlanmoqda (AI)...";await classifyLevels(items,job);
     levelOf=(i,n,it)=>({b:1,o:2,y:3})[it&&it.dl]||Math.min(3,Math.floor(i*3/n)+1)}// Hammasi: boshlang'ich / o'rta / yuqori
@@ -1000,11 +1002,11 @@ async function runBookJob(job,F,P){try{job.scope=P.scope||'';const items=await e
 const startJob=(job,F,P)=>{job.params={F:{path:F.path,originalname:F.originalname,size:F.size},P,tries:0};saveJob(job);(P.kind==='book'?runBookJob:runImportJob)(job,F,P)};
 app.post('/api/admin/import',adm('import'),upBig.single('file'),(r,s)=>{
   const {dict_id,level=1,pos='ot'}=r.body,d=one('select * from dicts where id=?',dict_id);const F=pickFile(r);if(!d||d.deleted||!F||F.bad)return s.status(400).json({e:(F&&F.bad)||'bad'});
-  const job=newJob();s.json({job:job.id});startJob(job,F,{kind:'import',scope:String(r.body.scope||'').trim().slice(0,600),dict_id:d.id,level:+level||1,pos,auto:r.body.auto==='1',wlvl:LVL(r.body.wlvl)})});
+  const job=newJob();s.json({job:job.id});startJob(job,F,{kind:'import',what:['soz','ibora'].includes(r.body.what)?r.body.what:'',scope:String(r.body.scope||'').trim().slice(0,600),dict_id:d.id,level:+level||1,pos,auto:r.body.auto==='1',wlvl:LVL(r.body.wlvl)})});
 app.post('/api/admin/book',adm('import'),upBig.single('file'),(r,s)=>{
   const b=r.body,name=(b.name||'').trim(),pos=b.pos||'ot',lvl=LVL(b.lvl),L=Math.max(1,Math.min(+b.levels||1,30));
   if(!name)return s.json({e:"Kitob nomi kelmadi"});const F=pickFile(r);if(!F||F.bad)return s.json({e:(F&&F.bad)||"Fayl serverga yetib bormadi"});
-  const job=newJob();if(+b.dict_id)job.dict_id=+b.dict_id;s.json({job:job.id});startJob(job,F,{kind:'book',nsec:Math.max(0,Math.min(+b.nsec||0,500)),scope:String(b.scope||'').trim().slice(0,600),name,pos,lvl,L,auto:b.auto==='1'})});
+  const job=newJob();if(+b.dict_id)job.dict_id=+b.dict_id;s.json({job:job.id});startJob(job,F,{kind:'book',what:['soz','ibora'].includes(b.what)?b.what:'',nsec:Math.max(0,Math.min(+b.nsec||0,500)),scope:String(b.scope||'').trim().slice(0,600),name,pos,lvl,L,auto:b.auto==='1'})});
 function resumeJobs(){try{for(const r of db.prepare('select * from jobs').all()){let j;try{j=JSON.parse(r.j)}catch{continue}if(j.fin||jobs[j.id])continue;
   const pr=j.params;
   if(pr&&pr.F&&pr.P&&fs.existsSync(pr.F.path)&&(pr.tries||0)<2){pr.tries=(pr.tries||0)+1;
