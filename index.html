@@ -567,7 +567,7 @@ mark{background:#ffe58a;color:#4a3000;border-radius:6px;padding:0 4px;font-weigh
 .mc.sl{border-color:#7b5cff;background:#efeaff;color:#4a3fa0}.mc.dn{background:linear-gradient(135deg,#5be39a,#17b26a);color:#fff;border-color:#17b26a;opacity:.65;pointer-events:none}.mc.bad{background:linear-gradient(135deg,#ff8a8a,#e0405a);color:#fff;border-color:#e0405a}
 .dock{flex-wrap:wrap;row-gap:12px}.dock .dk{flex:0 0 calc(25% - 5px)}
 .exbox{margin:12px auto 0;max-width:420px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--c);text-align:left}.exko{font-weight:600}.exuz{font-size:13px;opacity:.75;margin-top:4px}
-</style></head><body><div id="hd"></div><main id="m"></main>
+</style><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b1026"></head><body><div id="hd"></div><main id="m"></main>
 <script>
 try{localStorage.rm='0'}catch{}
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();tg?.BackButton?.hide();
@@ -1096,7 +1096,8 @@ async function posDel(k){if(!confirm("Turkum o'chirilsinmi?"))return;const r=awa
 async function posAdd(){const name=$('#pnn').value.trim();if(!name)return alert('Nomini yozing');const r=await api('/admin/pos',{body:{name,ko:$('#pkn').value}});if(r.e)return alert(r.e);posRefresh()}
 async function ttsTest(){const r=await api('/admin/tts-test',{body:{}});if(!r.ok)return alert('❌ '+r.error);try{await new Audio('data:audio/wav;base64,'+r.a).play();alert('✅ Haqiqiy ovozli AI ishlayapti ('+(r.model||'')+')')}catch{alert("Ovoz keldi, lekin brauzer ijro etishga ruxsat bermadi. Sahifani bosib qayta urinib ko'ring.")}}
 async function vProfile(){head('Profil','back()');const st=await api('/stats');me=await api('/me');
- H(`<div class=hero><i class=kr>프로필</i><small>${esc(me.email||'')}</small><h2>👤 ${esc(me.name)}</h2><small>${st.learned} ta so'z o'rganildi · ${st.rank} ball (hafta)</small></div>`)}
+ H(`<div class=hero><i class=kr>프로필</i><small>${esc(me.email||'')}</small><h2>👤 ${esc(me.name)}</h2><small>${st.learned} ta so'z o'rganildi · ${st.rank} ball (hafta)</small></div><div class=card><a href="/privacy">Maxfiylik siyosati</a><br><button class=pill onclick="delMe()">Akkauntni o'chirish</button></div>`)}
+async function delMe(){if(!confirm("Akkaunt va barcha natijalar butunlay o'chiriladi. Davom etasizmi?"))return;const r=await api('/me/delete',{body:{}});if(r.ok){delete localStorage.tok;location.reload()}}
 const VW={};
 function voiceCard(d){return `<div class=card><b>🎙 Ovoz yozish</b><div class=s>Lug'at yoki grammatikani tanlang. Har bir koreyscha va o'zbekcha matnga alohida ovoz yozasiz; yozilmaganini avtomatik ovoz o'qiydi. Yozgan ovozingiz o'rniga avto ovoz ishlatilmaydi.</div><div class=posch><button class="b sel" id=vmw onclick="vMode('w')">📚 Lug'at</button><button class="b g" id=vmg onclick="vMode('g')">📘 Grammatika</button></div><div id=vwb><div class=s>Kitob → daraja → so'z turi → bo'lim tanlang. Har bir so'zda 🇰🇷 koreyscha va 🇺🇿 o'zbekcha ovozni alohida yozasiz; 💬 bosib misol gaplarga ham yozasiz.</div><select id=vd onchange="vTree()">${d.map(x=>`<option value=${x.id}>${esc(x.name)}</option>`).join('')}</select><select id=vl onchange="vTree(1)"></select><select id=vp onchange="vTree(2)"></select><select id=vs></select><button class=big2 onclick="loadVoice()">📋 So'zlarni ko'rsat</button><button class=big2 onclick="autoVoice()">🤖 Ovozsiz so'zlarga avto ovoz qo'shish</button></div><div id=vgb style="display:none"></div><div id=vlist></div></div>`}
 const nzC=t=>String(t||'').replace(/[{}*_#`]/g,'').replace(/\s+/g,' ').trim().slice(0,900);
@@ -1525,4 +1526,7 @@ const node=n=>{if(n.nodeType===3){const p=n.parentElement;if(skip(p))return;if(p
 new MutationObserver(l=>{for(const r of l){if(r.type==='childList')r.addedNodes.forEach(node);else if(r.type==='characterData')node(r.target);else node(r.target)}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title']});
 node(document.body);document.title=lat(document.title);
 for(const k of ['alert','confirm','prompt']){const f=window[k].bind(window);window[k]=(m,...a)=>f(lat(m??''),...a)}})();</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+/* Play Market versiyasida tashqi to'lov ko'rsatilmaydi (Google qoidasi) */
+try{if(new URLSearchParams(location.search).get('play'))sessionStorage.play=1;if(sessionStorage.play){window.sheet=()=>alert("Bu bo'lim hozircha ilovada ochiq emas.");new MutationObserver(()=>document.querySelectorAll('[onclick^="sheet("]').forEach(e=>e.style.display='none')).observe(document.body,{childList:true,subtree:true})}}catch{}</script>
 </body></html>
