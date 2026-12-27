@@ -671,7 +671,7 @@ async function askTrial(){const r=await api('/trial',{body:{}});me.trial=r.trial
 // ---------- kitob
 async function openDict(id,level,pos,sec){S.hist[S.hist.length-1]=[openDict,[id,level,pos,sec]];const t=await api('/tree/'+id);S.lvn[id]=t.levels||[];head(esc(t.d.name),'back()');$('#hd').insertAdjacentHTML('beforeend',`<button class=pill onclick="S.mixOn=!S.mixOn;this.textContent=mixT()">${mixT()}</button>`);
  const R=t.rows,sum=f=>R.filter(f).reduce((a,r)=>a+r.n,0),tot=sum(()=>true),dm=n=>n?'':' style="opacity:.4"';
- const M=[['cards','🃏 Kartochka'],['test','❓ Test'],['listen','🎧 Eshitish'],['speak','🎤 Gapirish'],['chat','💬 Suhbat'],['list',"📖 Ro'yxat"]];
+ const M=[['cards','🃏 Kartochka'],['test','❓ Test'],['listen','🎧 Eshitish'],['speak','🎤 Gapirish'],['chat','💬 Suhbat'],['list',"📖 Ro'yxat"],['x_learn','🧠 Yodlab olish'],['x_blitz','⚡ Tez javob'],['x_ear','👂 Eshitib top'],['x_type','⌨️ Yozib top']];
  const chosen=level!==undefined||pos!==undefined,L=+level||0,P=pos||'',SC=+sec||0,inL=r=>!L||r.level==L,inP=r=>!P||r.pos==P;
  const scope=sum(r=>inL(r)&&inP(r)&&(!SC||r.section==SC));
  if(!tot)return H(`<div class=card><div>Bu kitobda hali so'z yo'q. Admin paneldan fayl yuklang.</div></div>`);
@@ -822,7 +822,7 @@ const ROOMG=['listen','speed','particle','verb','noun'];
 const gname=k=>(GAMES.find(g=>g[0]==k)||[0,0,k])[2];
 async function gHub(){head("O'yinlar",'back()');H(`<div class=hero><i class=kr>게임</i><small>O'ynab o'rganing</small><h2>So'z va grammatika o'yinlari</h2></div>
 <div class=tiles><div class=tile style="background:linear-gradient(145deg,#4a3f93,#7b5cff)" onclick="nav(gameList,'solo')"><em>🙋</em><b>Yolg'iz o'ynash</b><small>O'zingiz mashq qiling</small></div><div class=tile style="background:linear-gradient(145deg,#d48a1c,#f5c05a)" onclick="nav(gameList,'friends')"><em>👥</em><b>Do'stlar bilan</b><small>Kod yuboring, birga o'ynang</small></div></div>
-<h3 class=sec style="font-size:18px">Kod bilan qo'shilish</h3><div style="display:flex;gap:8px"><input id=gc placeholder="6 xonali kod" inputmode=numeric maxlength=6 style="flex:1;text-align:center;letter-spacing:6px;font-size:20px"><button class=b onclick="jn()">Qo'shilish</button></div>
+<h3 class=sec style="font-size:18px">Kod bilan qo'shilish</h3><div style="display:flex;gap:8px"><input id=gc placeholder="6 xonali kod" autocapitalize=characters autocomplete=off maxlength=6 style="text-transform:uppercase;flex:1;text-align:center;letter-spacing:6px;font-size:20px"><button class=b onclick="jn()">Qo'shilish</button></div>
 <div class=tile style="background:linear-gradient(145deg,#0f8a9d,#2f5fb3);min-height:84px;margin-top:16px" onclick="nav(rating)"><em>🏆</em><b>Haftalik reyting</b><small>Eng yaxshi o'yinchilar</small></div>`)}
 function gameList(kind){head(kind=='solo'?"Yolg'iz o'ynash":"Do'stlar bilan",'back()');
  const list=GAMES.filter(g=>kind=='solo'||ROOMG.includes(g[0]));
@@ -881,7 +881,7 @@ function sock(){if(!sk){sk=io({auth:{init:tg?.initData||'',dev,token:localStorag
 function roomOpts(key,dict,level){head(gname(key),'back()');G.pend={key,dict,level};
  H(`<div class=s>DO'STLAR BILAN</div><h2 class=h2>${gname(key)}</h2><div class=card style="display:block"><div class=s>Savollar soni</div><select id=gn><option>5</option><option selected>10</option><option>15</option><option>20</option></select><div class=s style="margin-top:8px">Har bir savolga soniya</div><select id=gs><option>10</option><option selected>15</option><option>20</option><option>30</option></select></div><button class=gold onclick="mk()">🚀 Xona yaratish</button>`)}
 function mk(){const p=G.pend;sock().emit('create',{dict:p.dict,level:p.level,mode:p.key,n:+$('#gn').value,sec:+$('#gs').value},r=>r.e?alert(r.e):(G.host=1,sk.emit('join',r.code,x=>x.e&&alert(x.e))))}
-function jn(){const c=$('#gc').value.trim();if(c.length!=6)return alert('6 xonali kodni kiriting');G.host=0;sock().emit('join',c,r=>r.e&&alert(r.e))}
+function jn(){const c=$('#gc').value.trim().toUpperCase();if(c.length!=6)return alert('6 xonali kodni kiriting');G.host=0;sock().emit('join',c,r=>r.e&&alert(r.e))}
 function shareCode(c){const u='https://t.me/'+(S.cfg.bot||'')+'?start=room',t="Koreys tili o'yini! Xona kodi: "+c;if(tg)tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(u)+'&text='+encodeURIComponent(t));else navigator.clipboard?.writeText(t)}
 const metaLine=m=>`📘 ${esc(m.book)}${m.level?' · '+m.level+'-daraja':''} · ${m.n} savol · ${m.sec} soniya · ${gname(m.mode)}`;
 function roomUpd(r){G.room=r;if(G.playing){const l=$('#lb');if(l)l.innerHTML=lb(r);return}
@@ -1030,8 +1030,8 @@ const posOpts=(sel)=>Object.entries(POS).map(([k,v])=>`<option value=${k} ${sel=
 async function vAdmin(){const sec=[],d=await api('/dicts'),trash=has('dicts')?await api('/admin/dicts-trash').catch(()=>[]):[],ops=d.map(x=>`<option value=${x.id}>${esc(x.name)}</option>`).join('');
  if(has('trials')){const t=await api('/admin/trials');sec.push(`<div class=card><b>🚀 Bepul sinov so'rovlari (${t.length})</b>${t.map(u=>`<div class=rk><span>${esc(u.name)}<br><small class=s>${esc(u.email||u.id)}</small></span><span><button class=b onclick="adm('/trial/${u.id}',{ok:1})">✅ 1 oy</button><button class="b g" onclick="adm('/trial/${u.id}',{ok:0})">❌</button></span></div>`).join('')}</div>`)}
  if(has('payments')){const p=await api('/admin/pending');sec.push(`<div class=card><b>💰 To'lovlar (${p.length})</b>${p.map(x=>{const m=x.months||x.pm||1,tot=x.monthly?x.price*m:x.price;return `<div class=rk style="display:block"><a href="/shots/${x.file}" target=_blank><img src="/shots/${x.file}" width=120></a><br>${esc(x.name)} · ${x.dname?esc(x.dname):'Hamma kitoblar'} · ${m} oy · ${(tot||0).toLocaleString()} · ${esc(x.mname||'')}<br><select id=pmo${x.id} style="width:auto;display:inline-block">${moOpts(m)}</select><button class=b onclick="adm('/pay/${x.id}',{ok:1,months:+document.getElementById('pmo${x.id}').value})">✅ Qabul</button><button class="b g" onclick="adm('/pay/${x.id}',{ok:0})">❌ Rad</button></div>`}).join('')}</div>`)}
- if(has('plans')){const pl=await api('/plans');sec.push(`<div class=card><b>🏷 Tariflar (har bir kitob uchun)</b>${pl.map(x=>`<div class=rk><span>${x.dict_id?'📘 '+esc(x.dname):'📚 Hamma kitoblar'} · ${x.monthly?'oylik narx':fmtMo(x.months)}</span><span><b>${x.price.toLocaleString()}</b> <button class="cb red" onclick="adm('/plan',{del:${x.id}})">🗑</button></span></div>`).join('')}
- <select id=pd><option value=0>📚 Hamma kitoblar</option>${ops}</select><div class=edr><input id=pm type=number min=1 placeholder="Muddat"><select id=pu style="max-width:90px"><option value=1>oy</option><option value=12>yil</option></select><input id=pp type=number placeholder="Narx (so'm)"></div><label><input type=checkbox id=pmo style="width:auto"> Oylik narx (foydalanuvchi 1, 2, 3... oy tanlaydi)</label><button class=big2 onclick="adm('/plan',{dict_id:$('#pd').value,months:(+$('#pm').value||1)*(+$('#pu').value),price:$('#pp').value,monthly:$('#pmo').checked})">➕ Tarif qo'shish</button></div>`)}
+ if(has('plans')){const pl=await api('/plans');sec.push(`<div class=card><b>🏷 Tariflar (har bir kitob uchun)</b>${pl.map(x=>`<div class=rk><span>${x.dict_id==-1?'📐 Grammatika':x.dict_id?'📘 '+esc(x.dname):'📚 Hamma kitoblar'} · ${x.monthly?'oylik narx':fmtMo(x.months)}</span><span><input id=pr${x.id} type=number value=${x.price} style="width:100px"> <button class=cb onclick="adm('/plan',{id:${x.id},months:${x.months},price:$('#pr${x.id}').value})">💾</button> <button class="cb red" onclick="adm('/plan',{del:${x.id}})">🗑</button></span></div>`).join('')}
+ <select id=pd><option value=0>📚 Hamma kitoblar</option><option value=-1>📐 Grammatika</option>${ops}</select><div class=edr><input id=pm type=number min=1 placeholder="Muddat"><select id=pu style="max-width:90px"><option value=1>oy</option><option value=12>yil</option></select><input id=pp type=number placeholder="Narx (so'm)"></div><label><input type=checkbox id=pmo style="width:auto"> Oylik narx (foydalanuvchi 1, 2, 3... oy tanlaydi)</label><button class=big2 onclick="adm('/plan',{dict_id:$('#pd').value,months:(+$('#pm').value||1)*(+$('#pu').value),price:$('#pp').value,monthly:$('#pmo').checked})">➕ Tarif qo'shish</button></div>`)}
  if(has('methods')){const m=await api('/admin/methods');sec.push(`<div class=card><b>🏦 To'lov usullari</b>${m.map(x=>`<div class=card style="display:block;margin:6px 0"><b>${esc(x.name)}</b><input id=mn${x.id} value="${esc(x.number)}" placeholder="Karta/telefon raqami"><input id=mh${x.id} value="${esc(x.holder)}" placeholder="Ism familiya"><label><input type=checkbox id=mo${x.id} ${x.on_?'checked':''} style="width:auto"> yoqiq</label><div class=row><button class=b onclick="adm('/method',{id:${x.id},name:'${esc(x.name)}',number:$('#mn${x.id}').value,holder:$('#mh${x.id}').value,on:$('#mo${x.id}').checked})">💾 Saqlash</button><button class="cb red" onclick="adm('/method',{del:${x.id}})">🗑</button></div></div>`).join('')}
  <b>➕ Yangi usul / karta</b><input id=nn placeholder="Nomi (Uzcard, Humo, Click...)"><input id=nm placeholder="Karta raqami"><input id=nh placeholder="Ism familiya"><button class=big2 onclick="adm('/method',{name:$('#nn').value,number:$('#nm').value,holder:$('#nh').value})">Qo'shish</button></div>`)}
  if(has('import'))sec.push(voiceCard(d));
@@ -1534,43 +1534,50 @@ for(const k of ['alert','confirm','prompt']){const f=window[k].bind(window);wind
 try{if(new URLSearchParams(location.search).get('play'))sessionStorage.play=1;if(sessionStorage.play){window.sheet=()=>alert("Bu bo'lim hozircha ilovada ochiq emas.");new MutationObserver(()=>document.querySelectorAll('[onclick^="sheet("]').forEach(e=>e.style.display='none')).observe(document.body,{childList:true,subtree:true})}}catch{}</script>
 <script>
 // ===== Qo'shimcha o'yinlar =====
-GAMES.push(['x_blitz','⚡','Tez javob','60 soniyada nechta so\'z topasiz?','#e0508a,#ff8a5c',1],
+GAMES.push(['x_blitz','⚡','Tez javob','Tez toping: 30 tagacha so\'z','#e0508a,#ff8a5c',1],
  ['x_ear','👂','Eshitib top','So\'zni tinglang, tarjimasini tanlang','#0f8a9d,#2f5fb3',1],
  ['x_type','⌨️','Yozib top','Tarjimaga qarab koreyscha yozing','#4a3f93,#7b5cff',1]);
+const xRun=run;
+run=function(mode,w){if(!String(mode).startsWith('x_'))return xRun(mode,w);if(w.length<4)return alert("Kamida 4 ta so'z kerak");S.again=()=>xStart(mode,w);S.again()};
+GAMES.push(['x_learn','🧠','Yodlab olish','Xato so\'z qaytib keladi, yodlaguncha','#2f9a76,#1d6e53',1]);
 const xSolo=soloRun;
 soloRun=async function(key,dict,level){
  if(!String(key).startsWith('x_'))return xSolo(key,dict,level);
  const w=await api(`/words?dict=${dict}${level?'&level='+level:''}`);if(w.length<4)return alert("Kamida 4 ta so'z kerak");
  S.again=()=>xStart(key,w);S.again()};
 function xStart(key,w){clearInterval(S.ti);const pick=shuf(w);
- const qs=(key=='x_blitz'?pick:pick.slice(0,10)).map(x=>({q:key=='x_type'?x.uz:x.ko,a:key=='x_type'?x.ko:x.uz,
+ const qs=(key=='x_blitz'?pick.slice(0,30):pick.slice(0,key=='x_learn'?15:10)).map(x=>({q:key=='x_type'?x.uz:x.ko,a:key=='x_type'?x.ko:x.uz,
   o:shuf([x.uz,...shuf([...new Set(w.map(y=>y.uz))].filter(u=>u!=x.uz)).slice(0,3)])}));
- xPlay({key,qs,title:GAMES.find(g=>g[0]==key)[2],exit:'leave()',again:()=>xStart(key,w),time:key=='x_blitz'?60:0})}
+ xPlay({key,qs,title:GAMES.find(g=>g[0]==key)[2],exit:'leave()',again:()=>xStart(key,w),})}
 async function xGram(mode){let d;try{d=await gramLoad()}catch{return}
  let p=gramPool();if(p.length<4)p=d.g;const ms=[...new Set(d.g.map(g=>g.m))],ps=[...new Set(d.g.map(g=>g.p))];
  const qs=shuf(p).slice(0,mode=='tf'?10:30).map(g=>{
   if(mode=='tf'){const yes=Math.random()<.5,m=yes?g.m:shuf(ms.filter(x=>x!=g.m))[0];return {q:g.p+' = '+m,a:yes?"✅ To'g'ri":"❌ Xato",o:["✅ To'g'ri","❌ Xato"],note:g.p+' — '+g.m}}
+  if(mode=='learn')return {q:g.p,a:g.m,o:shuf([g.m,...shuf(ms.filter(x=>x!=g.m)).slice(0,3)]),note:g.p+' — '+g.m};
   return {q:g.m,a:g.p,o:shuf([g.p,...shuf(ps.filter(x=>x!=g.p)).slice(0,3)]),note:g.p+' — '+g.m}});
- xPlay({key:mode,qs,title:mode=='tf'?"To'g'ri yoki xato?":'3 ta jon',exit:'back()',again:()=>xGram(mode),lives:mode=='live'?3:0})}
+ xPlay({key:mode,qs,title:mode=='tf'?"To'g'ri yoki xato?":mode=='learn'?'Yodlab olish':'3 ta jon',exit:'back()',again:()=>xGram(mode),lives:mode=='live'?3:0})}
 function xPlay(g){clearInterval(S.ti);S.x=Object.assign(g,{i:0,score:0,lock:0});
- if(g.time){g.end=Date.now()+g.time*1000;S.ti=setInterval(()=>{const t=Math.ceil((g.end-Date.now())/1000),e=$('#xt');if(!e||S.x!==g)return clearInterval(S.ti);if(t<=0)return xEnd();e.textContent=t},250)}
  xShow()}
 function xShow(){const g=S.x,q=g.qs[g.i];if(!q||g.lives===0&&g.key=='live')return xEnd();g.lock=0;head(g.title,g.exit);
- const info=g.time?`⏱ <b id=xt>${Math.max(0,Math.ceil((g.end-Date.now())/1000))}</b> s`:g.key=='live'?'❤️'.repeat(g.lives):`${g.i+1} / ${g.qs.length}`;
+ const info=g.key=='live'?'❤️'.repeat(g.lives):`${g.i+1} / ${g.qs.length}`;
  const top=g.key=='x_ear'?`<div class=sticker><button class=nxt onclick="speak(S.x.qs[S.x.i].q)">🔊 Tinglash</button></div>`:`<div class=sticker style="font-size:26px">${esc(q.q)}</div>`;
  const ans=g.key=='x_type'?`<input id=xin autocomplete=off placeholder="koreyscha yozing" style="width:100%;box-sizing:border-box;font-size:22px;text-align:center" onkeydown="if(event.key=='Enter'&&!event.isComposing)xType()"><button class=nxt onclick="xType()">Tekshirish</button>`:q.o.map((o,i)=>`<button class=opt2 onclick="xPick(this,${i})">${esc(o)}</button>`).join('');
- H(`<div class=s>${info} · ⭐ ${g.score}</div>${top}${ans}<div id=xf></div>`);
- if(g.key=='x_ear')speak(q.q);if(g.key=='x_type')$('#xin').focus()}
+ H(`<div class=s>⏱ <b id=xt>60</b> s · ${info} · ⭐ ${g.score}</div>${top}${ans}<div id=xf></div>`);
+ x60(()=>S.x===g&&!g.lock,()=>xDone(false,q));if(g.key=='x_ear')speak(q.q);if(g.key=='x_type')$('#xin').focus()}
 function xPick(b,i){const g=S.x,q=g.qs[g.i];if(g.lock)return;const ok=q.o[i]==q.a;b.classList.add(ok?'ok':'no');xDone(ok,q)}
 function xType(){const g=S.x,q=g.qs[g.i],n=s=>String(s).replace(/\(.*?\)|[\s.,!?~-]/g,'');if(g.lock||!$('#xin').value.trim())return;xDone(n($('#xin').value)==n(q.a),q)}
-function xDone(ok,q){const g=S.x;g.lock=1;if(ok)g.score++;else if(g.lives)g.lives--;
+function xDone(ok,q){const g=S.x;g.lock=1;clearInterval(S.ti);if(ok)g.score++;else{if(g.lives)g.lives--;if(g.key=='learn'||g.key=='x_learn')g.qs.push(q)}
  $('#xf').innerHTML=`<div class="${ok?'okb':'nob'}">${ok?"✅ To'g'ri!":'❌ Javob: '+esc(q.a)}</div>${q.note?`<div class=card>${esc(q.note)}</div>`:''}`;
  setTimeout(()=>{if(S.x===g&&$('#xf')){g.i++;xShow()}},ok?700:1800)}
 function xEnd(){clearInterval(S.ti);const g=S.x,pts=Math.min(g.score*2,60);api('/score',{body:{points:pts}}).catch(()=>{});confetti();head(g.title,g.exit);
  H(`<div class=sticker>🏆 ${g.score}<small>to'g'ri javob · +${pts} ball</small></div><div class=row><button class=nxt onclick="S.x.again()">🔁 Qayta o'ynash</button></div>`)}
+function x60(alive,out){clearInterval(S.ti);const end=Date.now()+60000;S.ti=setInterval(()=>{const e=$('#xt'),t=Math.ceil((end-Date.now())/1000);if(!e||!alive())return clearInterval(S.ti);e.textContent=Math.max(0,t);if(t<=0){clearInterval(S.ti);out()}},250)}
+const xGQ=gramQ;
+gramQ=function(){clearInterval(S.ti);xGQ();const g=S.gg,i=g.i;if(!g.qs[i])return;$('#m').insertAdjacentHTML('afterbegin','<div class=s>⏱ <b id=xt>60</b> s</div>');
+ const t=$('#xt');x60(()=>S.gg===g&&g.i===i&&$('#xt')===t&&!(g.lock&&g.mode!='match'),()=>{g.wrong.push(g.qs[i].g||S.gr.by[g.qs[i].pairs[0].id]);g.i++;gramQ()})};
 const xGH=gramHome;
 gramHome=async function(){await xGH();const h=$('#m').querySelector('.tiles');if(!h)return;
- h.insertAdjacentHTML('beforeend',[['tf','⚖️',"To'g'ri yoki xato?",'Ma\'no mosmi?','#e0508a,#ff8a5c'],['live','❤️','3 ta jon',"Ma'noga mos qolipni toping",'#4a3f93,#7b5cff']].map(x=>`<div class=tile style="background:linear-gradient(145deg,${x[4]})" onclick="nav(xGram,'${x[0]}')"><em>${x[1]}</em><b>${x[2]}</b><small>${x[3]}</small></div>`).join(''));
- const t=$('#m').querySelector('.hero h2');if(t)t.textContent=t.textContent.replace("5 ta o'yin","7 ta o'yin")};
+ h.insertAdjacentHTML('beforeend',[['tf','⚖️',"To'g'ri yoki xato?",'Ma\'no mosmi?','#e0508a,#ff8a5c'],['learn','🧠','Yodlab olish','Xatosi qaytib keladi','#2f9a76,#1d6e53'],['live','❤️','3 ta jon',"Ma'noga mos qolipni toping",'#4a3f93,#7b5cff']].map(x=>`<div class=tile style="background:linear-gradient(145deg,${x[4]})" onclick="nav(xGram,'${x[0]}')"><em>${x[1]}</em><b>${x[2]}</b><small>${x[3]}</small></div>`).join(''));
+ const t=$('#m').querySelector('.hero h2');if(t)t.textContent=t.textContent.replace("5 ta o'yin","8 ta o'yin")};
 </script>
 </body></html>

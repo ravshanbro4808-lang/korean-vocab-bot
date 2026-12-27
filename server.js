@@ -346,7 +346,8 @@ app.post('/api/wex/:id/replace',adm('import'),async(r,s)=>{const id=+r.params.id
   run('insert into wex_old values(?,?)',id,ko);run('delete from wex where word_id=? and ko=?',id,ko);
   try{await wexMake(id,1)}catch(e){console.log('wex',e.message)}s.json({list:wexList(id)})});
 // Grammatika (pullik: obuna yoki bepul sinov)
-const gramGate=(r,s,n)=>active(r.u)?n():s.status(402).json({e:'pay'});
+const gramOk=u=>active(u)||!!one('select 1 from access where user_id=? and dict_id=-1 and (until=0 or until>?)',u.id,Date.now());
+const gramGate=(r,s,n)=>gramOk(r.u)?n():s.status(402).json({e:'pay'});
 db.exec(`create table if not exists gcustom(id integer primary key autoincrement,p text,l int,c text,m text,u text,ex text,created int)`);
 const GBASE=100000;// admin qo'shgan grammatikalar ID si: GBASE + qator raqami (ichki grammatikalar bilan aralashmaydi)
 const customGram=()=>q('select * from gcustom order by id').map(r=>{let e=[];try{e=JSON.parse(r.ex||'[]')}catch{}return {id:GBASE+r.id,g:[r.p,r.l,r.c,r.m,r.u,e]}});
@@ -384,7 +385,7 @@ Izohlar o'zbek tilida (lotin yozuvi). FAQAT JSON qaytar: {"m":"","u":"","ex":[{"
 app.post('/api/admin/gram/del',adm('dicts'),(r,s)=>{const id=+r.body.id;if(!(id>GBASE))return s.status(400).json({e:'bad'});
   run('delete from gcustom where id=?',id-GBASE);run('delete from gex where gid=?',id);s.json({ok:1})});
 app.get('/api/rating',(r,s)=>s.json(q('select name,pts from scores where week=? order by pts desc limit 20',wk())));
-app.get('/api/plans',(r,s)=>s.json(q('select p.*,d.name dname from plans p left join dicts d on d.id=p.dict_id where coalesce(d.deleted,0)=0 order by p.dict_id,p.months')));
+app.get('/api/plans',(r,s)=>s.json(q('select p.*,case when p.dict_id=-1 then \'Grammatika\' else d.name end dname from plans p left join dicts d on d.id=p.dict_id where coalesce(d.deleted,0)=0 order by p.dict_id,p.months')));
 app.get('/api/methods',(r,s)=>s.json(q('select * from methods where on_=1')));
 app.get('/api/dicts',(r,s)=>s.json(q('select * from dicts where deleted=0').map(d=>({...d,free:PAID_ONLY?0:d.free,ok:can(r.u,d)}))));
 app.get('/api/tree/:id',(r,s)=>{const d=one('select * from dicts where id=?',r.params.id);
@@ -404,7 +405,7 @@ const GRAM={
  verb:[{q:"어제 학교에 ___.",h:"Kecha maktabga bordim.",o:["가요","갔어요","갈 거예요","가고"],a:"갔어요"},{q:"지금 밥을 ___.",h:"Hozir ovqat yeyapman.",o:["먹었어요","먹어요","먹을 거예요","먹고"],a:"먹어요"},{q:"내일 친구를 ___.",h:"Ertaga do'stni uchrataman.",o:["만나요","만났어요","만날 거예요","만나고"],a:"만날 거예요"},{q:"어제 영화를 ___.",h:"Kecha kino ko'rdim.",o:["봐요","봤어요","볼 거예요","보고"],a:"봤어요"},{q:"매일 한국어를 ___.",h:"Har kuni koreys tilini o'rganaman.",o:["공부했어요","공부해요","공부할 거예요","공부하고"],a:"공부해요"},{q:"지난주에 친구가 ___.",h:"O'tgan hafta do'stim keldi.",o:["와요","왔어요","올 거예요","오고"],a:"왔어요"},{q:"다음 주에 여행을 ___.",h:"Kelasi hafta sayohatga boraman.",o:["가요","갔어요","갈 거예요","가고"],a:"갈 거예요"},{q:"지금 비가 ___.",h:"Hozir yomg'ir yog'yapti.",o:["왔어요","와요","올 거예요","오고"],a:"와요"}],
  noun:[{q:"학생 + ___ = talabalar",h:"Ko'plik qo'shimchasi",o:["들","의","도","에"],a:"들"},{q:"친구___ 선생님",h:"Do'stning o'qituvchisi",o:["의","를","도","에서"],a:"의"},{q:"나___ 좋아해요.",h:"Men ham yoqtiraman.",o:["도","들","의","에서"],a:"도"},{q:"물___ 마셔요.",h:"Faqat suv ichaman.",o:["만","들","의","에서"],a:"만"},{q:"9시___ 5시까지 일해요.",h:"9 dan 5 gacha ishlayman.",o:["부터","의","도","에서"],a:"부터"},{q:"친구___ 같이 가요.",h:"Do'st bilan birga boraman.",o:["하고","의","도","에서"],a:"하고"},{q:"버스___ 가요.",h:"Avtobusda boraman.",o:["로","으로","에서","를"],a:"로"},{q:"한국___ 왔어요.",h:"Koreyadan keldim.",o:["에서","에","를","도"],a:"에서"}]};
 const SENT=[{ko:"저는 매일 한국어를 공부해요",uz:"Men har kuni koreys tilini o'rganaman"},{ko:"오늘 날씨가 정말 좋아요",uz:"Bugun ob-havo juda yaxshi"},{ko:"친구와 같이 학교에 가요",uz:"Do'stim bilan birga maktabga boraman"},{ko:"어제 우리는 영화를 봤어요",uz:"Kecha biz kino ko'rdik"},{ko:"내일 시장에서 과일을 살 거예요",uz:"Ertaga bozorda meva sotib olaman"},{ko:"저는 커피를 아주 좋아해요",uz:"Men kofeni juda yaxshi ko'raman"},{ko:"우리 집은 서울에 있어요",uz:"Uyimiz Seulda"},{ko:"주말에 가족과 여행을 갔어요",uz:"Dam olish kuni oila bilan sayohatga bordim"}];
-app.get('/api/grammar',(r,s)=>{const t=r.query.type,n=Math.min(+r.query.n||8,12);
+app.get('/api/grammar',gramGate,(r,s)=>{const t=r.query.type,n=Math.min(+r.query.n||8,12);
   if(t==='sent')return s.json(shuffle(SENT).slice(0,n));const a=GRAM[t];if(!a)return s.status(400).json({e:'bad'});
   s.json(shuffle(a).slice(0,n).map(g=>({q:g.q,h:g.h,o:shuffle(g.o),a:g.a})))});
 const foxUse={},FOXSYS="Sen Kori — do'stona va bilimdon tulki yordamchisan 🦊. O'zbek tilida (lotin yozuvida) javob ber. Foydalanuvchi har qanday savol bersa (koreys tili, ta'lim, dasturlash, kundalik hayot va h.k.) to'liq, aniq va foydali javob ber: oddiy savolga qisqa, murakkabiga batafsilroq. Koreys so'zlarini hangul bilan yoz va o'qilishini lotinda qavs ichida ko'rsat. Mashq so'ralsa, bitta savol ber va javobni kut. Tibbiy, huquqiy yoki xavfli mavzularda ehtiyotkor bo'l.";
@@ -1053,7 +1054,7 @@ app.post('/api/admin/word/:id/audio',adm('import'),up.single('audio'),(r,s)=>{co
   run('update words set audio=? where id=?',name,w.id);s.json({ok:1,audio:name})});
 app.post('/api/admin/task',adm('tasks'),(r,s)=>{run('insert into tasks(dict_id,level,title,pos,section) values(?,?,?,?,?)',r.body.dict_id,r.body.level,r.body.title,r.body.pos||'',+r.body.section||0);s.json({ok:1})});
 app.post('/api/admin/task/:id/del',adm('tasks'),(r,s)=>{run('delete from tasks where id=?',r.params.id);s.json({ok:1})});
-app.post('/api/admin/plan',adm('plans'),(r,s)=>{const b=r.body;b.del?run('delete from plans where id=?',b.del):run('insert into plans(months,price,dict_id,monthly) values(?,?,?,?)',+b.months||1,+b.price,+b.dict_id||0,b.monthly?1:0);s.json({ok:1})});
+app.post('/api/admin/plan',adm('plans'),(r,s)=>{const b=r.body;b.del?run('delete from plans where id=?',b.del):b.id?run('update plans set price=?,months=? where id=?',+b.price||0,Math.max(1,+b.months||1),+b.id):run('insert into plans(months,price,dict_id,monthly) values(?,?,?,?)',+b.months||1,+b.price,+b.dict_id||0,b.monthly?1:0);s.json({ok:1})});
 app.post('/api/admin/method',adm('methods'),(r,s)=>{const b=r.body;
   if(b.del)run('delete from methods where id=?',b.del);else if(b.id)run('update methods set name=?,number=?,holder=?,on_=? where id=?',b.name,b.number,b.holder,b.on?1:0,b.id);else run('insert into methods(name,number,holder) values(?,?,?)',b.name,b.number,b.holder);s.json({ok:1})});
 app.get('/api/admin/methods',adm('methods'),(r,s)=>s.json(q('select * from methods')));
@@ -1096,13 +1097,15 @@ function endRoom(r){if(r.over)return;r.over=true;clearTimeout(r.timer);
 io.on('connection',sock=>{
   const u=auth(sock.handshake.auth);if(!u)return sock.disconnect();
   sock.on('create',({dict,level,mode,n,sec},cb)=>{
-    n=Math.max(3,Math.min(+n||10,30));sec=Math.max(5,Math.min(+sec||15,60));mode=mode||'speed';
+    n=Math.max(3,Math.min(+n||10,30));sec=60;mode=mode||'speed';
     let w=[],book='Grammatika',lv=0;
+    if(GRAM[mode]&&!gramOk(u))return cb({e:"Grammatika uchun obuna kerak"});
     if(!GRAM[mode]){const d=one('select * from dicts where id=?',dict);if(!d||d.deleted||!can(u,d))return cb({e:"Bu kitob sizga ochiq emas"});book=d.name;lv=+level||0;
       w=q('select * from words where dict_id=?'+(lv?' and level=?':''),...(lv?[dict,lv]:[dict]));if(w.length<4)return cb({e:"Kamida 4 ta so'z kerak"})}
-    const qs=buildQs(mode,w,n);let code;do code=String(Math.floor(100000+Math.random()*900000));while(rooms[code]);
+    const qs=buildQs(mode,w,n);let code;const AL='ABCDEFGHJKLMNPQRSTUVWXYZ',AN=AL+'23456789',pk=a=>a[crypto.randomInt(a.length)];
+    do{const c=[pk(AL),pk('23456789'),pk(AN),pk(AN),pk(AN),pk(AN)];code=c.sort(()=>Math.random()-.5).join('')}while(rooms[code]);
     rooms[code]={code,host:u.id,qs,sec,meta:{book,level:lv,n:qs.length,sec,mode},started:false,players:{}};cb({code})});
-  sock.on('join',(code,cb)=>{code=String(code||'').trim();const r=rooms[code];if(!r)return cb({e:'Xona topilmadi'});if(r.started)return cb({e:"O'yin boshlangan"});
+  sock.on('join',(code,cb)=>{code=String(code||'').trim().toUpperCase();const r=rooms[code];if(!r)return cb({e:'Xona topilmadi'});if(r.started)return cb({e:"O'yin boshlangan"});
     r.players[u.id]={name:u.name,score:0,i:0,done:false};sock.join(code);sock.data.code=code;cb({ok:1});io.to(code).emit('room',roomView(r))});
   sock.on('start',()=>{const r=rooms[sock.data.code];if(!r||r.host!==u.id||r.started)return;
     if(Object.keys(r.players).length<2)return sock.emit('err',"Kamida 2 o'yinchi kerak");
