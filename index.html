@@ -1586,17 +1586,32 @@ gameList=function(kind,type){const solo=kind=='solo';head(solo?"Yolg'iz o'ynash"
  const G3=['particle','verb','noun','sent',...RO.filter(x=>!x[3]).map(x=>x[0])],list=GAMES.filter(g=>(type=='g')==G3.includes(g[0])&&(solo?!RO.some(x=>x[0]==g[0]):ROOMG.includes(g[0])));
  let h=list.map(g=>tile(g[4],g[1],g[2],`pickGame('${kind}','${g[0]}',${g[5]})`)).join('');
  if(type=='g'&&solo)h+=[['fill','✏️',"Bo'sh joyni to'ldir"],['mean','🔎',"Ma'nosi nima?"],['which','🧐','Qaysi grammatika?'],['build','🧩','Gap tuz'],['match','🔀','Juftlash']].map(x=>tile('#0f8a9d,#2f5fb3',x[1],x[2],`nav(gramGame,'${x[0]}')`)).join('')+[['tf','⚖️',"To'g'ri yoki xato?"],['learn','🧠','Yodlab olish'],['live','❤️','3 ta jon']].map(x=>tile('#e0508a,#b02a6b',x[1],x[2],`nav(xGram,'${x[0]}')`)).join('')+tile('#d48a1c,#f5c05a','🎧','Eshitib top','nav(xGListen)');
- H(`<h2 class=h2>O'yinni tanlang</h2>`+h)};
+ H(`<h2 class=h2>O'yinni tanlang</h2><div class=ggrid>${h}</div>`)};
 const RO=[['wtf','✅',"To'g'ri / noto'g'ri",1],['rev','🔁','Teskari tarjima',1],['gmean','🔎',"Ma'nosi nima?",0],['gwhich','🧐','Qaysi grammatika?',0],['gfill','✏️',"Bo'sh joyni to'ldir",0],['gtf','⚖️',"To'g'ri yoki xato?",0],['glisten','🎧','Eshitib top',0]];
 RO.forEach(x=>{GAMES.push([x[0],x[1],x[2],"Do'stlar bilan",'#0f8a9d,#2f5fb3',x[3]]);ROOMG.push(x[0])});
 roomOpts=function(key,dict,level){head(gname(key),'back()');G.pend={key,dict,level};H('<p class=s style="text-align:center">⏳ Kod yaratilmoqda...</p>');mk()};
 mk=function(){const p=G.pend,fail=m=>H(`<p class=s style="text-align:center">⚠️ ${esc(m)}</p><button class=gold onclick="mk()">Qayta urinish</button>`);
  const t=setTimeout(()=>fail("Server javob bermadi. Internetni tekshiring."),10000);
  sock().emit('create',{dict:p.dict,level:p.level,mode:p.key,n:10,sec:60},r=>{clearTimeout(t);if(r.e)return fail(r.e);G.host=1;sk.emit('join',r.code,x=>x.e&&fail(x.e))})};
+[['type','⌨️','Yozib top',1],['build','🔤',"So'z yig'ish",1],['match','🔀','Juftlik',1],['mem','🧠','Xotira',1]].forEach(x=>{if(!GAMES.some(g=>g[0]==x[0]))GAMES.push([x[0],x[1],x[2],'','#2f5fb3,#4a3f93',1]);ROOMG.push(x[0])});
+GAMES.push(['x_tf','✅',"To'g'ri / noto'g'ri",'Mos keladimi?','#2e8a69,#0f8a9d',1],['cards','🃏','Kartochka',"So'zlarni ko'rib yodlang",'#4a78d4,#2b9a8a',1]);
+const xS2=soloRun;soloRun=async function(k,d,l){if(k!='cards')return xS2(k,d,l);const w=await api(`/words?dict=${d}${l?'&level='+l:''}`);run('cards',w)};
+const xQ=gq;gq=function(){const q=G.qs[G.i];if(!q||!['type','build','match','mem'].includes(q.kind))return xQ();clearInterval(G.ti);head('Musobaqa');G.lock=0;G.t0=Date.now();const sec=G.meta.sec,R=G.R={q,got:'',used:[],sel:null,done:0};
+ let b;if(q.kind=='type')b=`<input id=rin autocomplete=off style="width:100%;box-sizing:border-box;font-size:24px;text-align:center"><button class=nxt onclick="rSend($('#rin').value.replace(/\\s/g,''))">Tekshirish</button>`;
+ else if(q.kind=='build')b=`<div class=sticker id=rgot>…</div><div class=tilesrow>${q.opts.map((c,i)=>`<button class=tl onclick="rTap(this,${i})">${esc(c)}</button>`).join('')}</div><button class=pill onclick="rClr()">↺ Qaytadan</button>`;
+ else{R.c=shuf(q.opts.flatMap((p,i)=>[[p[0],i,0],[p[1],i,1]]));b=`<div class=tiles>${R.c.map((c,i)=>`<button class=opt2 onclick="rPair(this,${i})">${q.kind=='mem'?'❓':esc(c[0])}</button>`).join('')}</div>`}
+ H(`<div class=sp2><b id=gt style="font-size:32px">⏱ ${sec}</b><span>${G.i+1}/${G.qs.length} · ⭐ ${G.score}</span></div>${q.p?`<div class=sticker>${esc(q.p)}</div>`:''}${b}<div id=lb>${G.room?lb(G.room):''}</div>`);
+ G.ti=setInterval(()=>{const l=Math.ceil(sec-(Date.now()-G.t0)/1000),e=$('#gt');if(e)e.textContent='⏱ '+Math.max(0,l);if(l<=0)rSend(null)},250)};
+function rSend(c){if(G.lock)return;const i=G.i;G.lock=1;clearInterval(G.ti);sk.emit('answer',{i,c},r=>{if(r&&r.ok)G.score++;setTimeout(()=>{G.i=i+1;gq()},600)})}
+function rTap(b,i){const R=G.R;if(G.lock)return;b.disabled=true;R.used.push(b);R.got+=R.q.opts[i];$('#rgot').textContent=R.got;if(R.used.length==R.q.opts.length)rSend(R.got)}
+function rClr(){const R=G.R;R.used.forEach(b=>b.disabled=false);R.used=[];R.got='';$('#rgot').textContent='…'}
+function rPair(b,i){const R=G.R,c=R.c[i],mem=R.q.kind=='mem';if(G.lock||R.wait||b.disabled||R.sel?.b===b)return;if(mem)b.textContent=c[0];if(!R.sel){R.sel={b,c};b.classList.add('ok');return}
+ const a=R.sel;R.sel=null;if(a.c[1]==c[1]&&a.c[2]!=c[2]){b.classList.add('ok');a.b.disabled=b.disabled=true;if(++R.done==R.q.opts.length)rSend('done')}
+ else{R.wait=1;b.classList.add('no');setTimeout(()=>{R.wait=0;b.classList.remove('no');a.b.classList.remove('ok');if(mem){b.textContent=a.b.textContent='❓'}},700)}}
 const xGH=gramHome;
 gramHome=async function(){await xGH();const h=$('#m').querySelector('.tiles');if(!h)return;
  h.insertAdjacentHTML('beforeend',[['tf','⚖️',"To'g'ri yoki xato?",'Ma\'no mosmi?','#e0508a,#ff8a5c'],['learn','🧠','Yodlab olish','Xatosi qaytib keladi','#2f9a76,#1d6e53'],['live','❤️','3 ta jon',"Ma'noga mos qolipni toping",'#4a3f93,#7b5cff']].map(x=>`<div class=tile style="background:linear-gradient(145deg,${x[4]})" onclick="nav(xGram,'${x[0]}')"><em>${x[1]}</em><b>${x[2]}</b><small>${x[3]}</small></div>`).join(''));
  const t=$('#m').querySelector('.hero h2');if(t)t.textContent=t.textContent.replace("5 ta o'yin","8 ta o'yin")};
 </script>
-<style>.rk span{min-width:0;overflow-wrap:anywhere}</style>
+<style>.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ggrid .gl{flex-direction:column;justify-content:center;text-align:center;min-height:112px;margin:0;padding:12px}.ggrid .gl em{font-size:36px;position:static}.ggrid .gl small{display:none}.rk span{min-width:0;overflow-wrap:anywhere}</style>
 </body></html>

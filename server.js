@@ -1098,6 +1098,8 @@ function gramQs(mode,n){const all=GRM.map((g,i)=>({id:i,g})).concat(customGram()
   return out}
 function buildQs(mode,w,n){
   if(GQ.includes(mode))return gramQs(mode,n);
+  if(mode==='type'||mode==='build')return shuffle(w).slice(0,n).map(x=>{const a=x.ko.replace(/\(.*?\)|\s/g,'');return{kind:mode,p:x.uz,opts:mode==='build'?shuffle([...a]):[],ans:a}});
+  if(mode==='match'||mode==='mem')return Array.from({length:3},()=>{const seen=new Set(),p=shuffle(w).filter(x=>!seen.has(x.uz)&&seen.add(x.uz)).slice(0,4);return{kind:mode,p:'',opts:p.map(x=>[x.ko,x.uz]),ans:'done'}});
   if(mode==='wtf')return shuffle(w).slice(0,n).map(x=>{const o=shuffle(w.filter(y=>y.uz!==x.uz))[0],yes=!o||Math.random()<.5;return{kind:'g',p:x.ko+' = '+(yes?x.uz:o.uz),opts:TF,ans:TF[yes?0:1]}});
   if(mode==='rev')return shuffle(w).slice(0,n).map(x=>({kind:'g',p:x.uz,opts:shuffle([x.ko,...shuffle(w.filter(y=>y.ko!==x.ko)).slice(0,3).map(y=>y.ko)]),ans:x.ko}));
   if(GRAM[mode])return shuffle(GRAM[mode]).slice(0,n).map(g=>({kind:'g',p:g.q,h:g.h,opts:shuffle(g.o),ans:g.a}));
