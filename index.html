@@ -1583,7 +1583,7 @@ const xGL=gameList;
 gameList=function(kind,type){const solo=kind=='solo';head(solo?"Yolg'iz o'ynash":"Do'stlar bilan",'back()');
  const tile=(bg,e,t,on)=>`<div class=gl style="background:linear-gradient(135deg,${bg})" onclick="${on}"><em>${e}</em><div><b>${t}</b></div></div>`;
  if(!type)return H(`<h2 class=h2>Nimani o'ynaymiz?</h2>`+tile('#2e8a69,#0f8a9d','📚',"So'z",`nav(gameList,'${kind}','w')`)+tile('#4a3f93,#7b5cff','📐','Grammatika',`nav(gameList,'${kind}','g')`));
- const G3=['particle','verb','noun','sent',...RO.filter(x=>!x[3]).map(x=>x[0])],list=GAMES.filter(g=>(type=='g')==G3.includes(g[0])&&(solo?!RO.some(x=>x[0]==g[0])&&!['type','x_tf'].includes(g[0]):ROOMG.includes(g[0])));
+ const G3=['particle','verb','noun','sent',...RO.filter(x=>!x[3]).map(x=>x[0])],list=GAMES.filter(g=>(type=='g')==G3.includes(g[0])&&(solo?!RO.some(x=>x[0]==g[0])&&!['type','x_tf','cards'].includes(g[0]):ROOMG.includes(g[0])));
  let h=list.map(g=>tile(g[4],g[1],g[2],`pickGame('${kind}','${g[0]}',${g[5]})`)).join('');
  if(type=='g'&&solo)h+=[['fill','✏️',"Bo'sh joyni to'ldir"],['mean','🔎',"Ma'nosi nima?"],['which','🧐','Qaysi grammatika?'],['build','🧩','Gap tuz'],['match','🔀','Juftlash']].map(x=>tile('#0f8a9d,#2f5fb3',x[1],x[2],`nav(gramGame,'${x[0]}')`)).join('')+[['tf','⚖️',"To'g'ri yoki xato?"],['learn','🧠','Yodlab olish'],['live','❤️','3 ta jon']].map(x=>tile('#e0508a,#b02a6b',x[1],x[2],`nav(xGram,'${x[0]}')`)).join('')+tile('#d48a1c,#f5c05a','🎧','Eshitib top','nav(xGListen)');
  H(`<h2 class=h2>O'yinni tanlang</h2><div class=ggrid>${h}</div>`)};
