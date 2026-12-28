@@ -830,8 +830,8 @@ function gameList(kind){head(kind=='solo'?"Yolg'iz o'ynash":"Do'stlar bilan",'ba
 function pickGame(kind,key,needs){if(needs)return nav(levelPick,kind,key);if(kind=='solo')return soloRun(key);nav(roomOpts,key,0,0)}
 async function levelPick(kind,key){head(gname(key),'back()');const ds=await api('/dicts');const tr=await Promise.all(ds.map(d=>d.ok?api('/tree/'+d.id).catch(()=>null):null));tr.forEach((t,i)=>{if(t&&t.levels)S.lvn[ds[i].id]=t.levels});
  H(`<div class=s>${kind=='solo'?"YOLG'IZ O'YNASH":"DO'STLAR BILAN"}</div><h2 class=h2>Bu o'yin uchun daraja tanlang</h2>`+ds.map((d,i)=>{const t=tr[i],lv=t?[...new Set(t.rows.map(r=>r.level))].sort((a,b)=>a-b):[];
-  const btns=d.ok?lv.map(l=>`<button class=lv onclick="lvGo('${kind}','${key}',${d.id},${l})">${esc(lname(d.id,l))}</button>`).join('')+`<button class="lv all" onclick="lvGo('${kind}','${key}',${d.id},0)">Hammasi</button>`:`<button class=lv onclick="sheet()">🔒 Ochish</button>`;
-  return `<div class=s style="margin:16px 0 8px;font-weight:800">${esc(d.name).toUpperCase()}</div><div class=lvg>${btns}</div>`}).join(''))}
+  const btns=d.ok&&lv.length<2?`<button class="lv all" onclick="lvGo('${kind}','${key}',${d.id},0)">▶ Boshlash</button>`:d.ok?lv.map(l=>`<button class=lv onclick="lvGo('${kind}','${key}',${d.id},${l})">${esc(lname(d.id,l))}</button>`).join('')+`<button class="lv all" onclick="lvGo('${kind}','${key}',${d.id},0)">Hammasi</button>`:`<button class=lv onclick="sheet()">🔒 Ochish</button>`;
+  return `<div class=bk><h3>📘 ${esc(d.name)}</h3><div class=lvg>${btns}</div></div>`}).join(''))}
 function lvGo(kind,key,dict,level){kind=='solo'?soloRun(key,dict,level):nav(roomOpts,key,dict,level)}
 async function soloRun(key,dict,level){
  if(['particle','verb','noun'].includes(key)){const a=await api('/grammar?type='+key+'&n=8');return run('gram',a.map((g,i)=>({id:-i-1,ko:g.q,uz:g.a,opts:g.o,h:g.h,g:1})))}
@@ -1583,7 +1583,7 @@ const xGL=gameList;
 gameList=function(kind,type){const solo=kind=='solo';head(solo?"Yolg'iz o'ynash":"Do'stlar bilan",'back()');
  const tile=(bg,e,t,on)=>`<div class=gl style="background:linear-gradient(135deg,${bg})" onclick="${on}"><em>${e}</em><div><b>${t}</b></div></div>`;
  if(!type)return H(`<h2 class=h2>Nimani o'ynaymiz?</h2>`+tile('#2e8a69,#0f8a9d','📚',"So'z",`nav(gameList,'${kind}','w')`)+tile('#4a3f93,#7b5cff','📐','Grammatika',`nav(gameList,'${kind}','g')`));
- const G3=['particle','verb','noun','sent',...RO.filter(x=>!x[3]).map(x=>x[0])],list=GAMES.filter(g=>(type=='g')==G3.includes(g[0])&&(solo?!RO.some(x=>x[0]==g[0]):ROOMG.includes(g[0])));
+ const G3=['particle','verb','noun','sent',...RO.filter(x=>!x[3]).map(x=>x[0])],list=GAMES.filter(g=>(type=='g')==G3.includes(g[0])&&(solo?!RO.some(x=>x[0]==g[0])&&!['type','x_tf'].includes(g[0]):ROOMG.includes(g[0])));
  let h=list.map(g=>tile(g[4],g[1],g[2],`pickGame('${kind}','${g[0]}',${g[5]})`)).join('');
  if(type=='g'&&solo)h+=[['fill','✏️',"Bo'sh joyni to'ldir"],['mean','🔎',"Ma'nosi nima?"],['which','🧐','Qaysi grammatika?'],['build','🧩','Gap tuz'],['match','🔀','Juftlash']].map(x=>tile('#0f8a9d,#2f5fb3',x[1],x[2],`nav(gramGame,'${x[0]}')`)).join('')+[['tf','⚖️',"To'g'ri yoki xato?"],['learn','🧠','Yodlab olish'],['live','❤️','3 ta jon']].map(x=>tile('#e0508a,#b02a6b',x[1],x[2],`nav(xGram,'${x[0]}')`)).join('')+tile('#d48a1c,#f5c05a','🎧','Eshitib top','nav(xGListen)');
  H(`<h2 class=h2>O'yinni tanlang</h2><div class=ggrid>${h}</div>`)};
@@ -1615,3 +1615,11 @@ gramHome=async function(){await xGH();const h=$('#m').querySelector('.tiles');if
 </script>
 <style>.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ggrid .gl{flex-direction:column;justify-content:center;text-align:center;min-height:112px;margin:0;padding:12px}.ggrid .gl em{font-size:36px;position:static}.ggrid .gl small{display:none}.rk span{min-width:0;overflow-wrap:anywhere}</style>
 </body></html>
+<style>
+.bk{background:linear-gradient(145deg,#1a2350,#111a3a);border:1px solid var(--bd);border-radius:22px;padding:14px;margin:12px 0;box-shadow:0 8px 20px #0005}
+.bk h3{margin:0 0 10px;font-size:16px}.bk .lvg{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}.bk .lv{color:inherit;padding:14px 4px}.bk .lv.all{color:#3a2600;background:linear-gradient(135deg,#ffe29a,#f5a623)!important;border:0}
+.ggrid{gap:12px}.ggrid .gl{min-height:128px;border:1px solid #fff3;box-shadow:inset 0 1px 0 #fff5,0 10px 18px #0006;position:relative;overflow:hidden}
+.ggrid .gl::after{content:'';position:absolute;right:-28px;top:-28px;width:90px;height:90px;border-radius:50%;background:#ffffff1f}
+.ggrid .gl em{width:62px;height:62px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;font-size:32px;background:#ffffff38}
+.ggrid .gl div{flex:none}.ggrid .gl b{font-size:15px;text-shadow:0 1px 3px #0006}
+</style>
